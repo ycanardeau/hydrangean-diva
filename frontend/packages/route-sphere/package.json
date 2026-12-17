@@ -49,8 +49,8 @@
 	"peerDependencies": {
 		"@tanstack/react-router": "catalog:",
 		"lodash-es": "catalog:",
-		"mobx": "catalog:",
-		"mobx-react-lite": "^3.0.0 || ^4.0.0",
+		"mobx": "^6.0.0 || ^7.0.0",
+		"mobx-react-lite": "^3.0.0 || ^4.0.0 || ^5.0.0",
 		"qs": "catalog:",
 		"react": "^17 || ^18",
 		"react-dom": "^17 || ^18",

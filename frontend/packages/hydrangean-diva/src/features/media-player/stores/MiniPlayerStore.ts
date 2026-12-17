@@ -5,7 +5,7 @@ import type { IPlayQueueStore } from '@/features/media-player/interfaces/IPlayQu
 import type { IPlayerStore } from '@/features/media-player/interfaces/IPlayerStore';
 import { RepeatMode } from '@/features/media-player/interfaces/RepeatMode';
 import type { IPlayerController, TimeEvent } from '@aigamo/nostalgic-diva';
-import { action, computed, makeObservable } from 'mobx';
+import { actionBound, computed, makeObservable } from 'mobx';
 
 export class MiniPlayerStore implements IMiniPlayerStore {
 	constructor(
@@ -13,22 +13,32 @@ export class MiniPlayerStore implements IMiniPlayerStore {
 		private readonly playQueue: IPlayQueueStore,
 		private readonly bottomBar: IBottomBarStore,
 	) {
-		makeObservable(this);
+		makeObservable(this, {
+			interacted: computed,
+			controller: computed,
+			currentItem: computed,
+			onLoaded: actionBound,
+			onPlay: actionBound,
+			onPause: actionBound,
+			onEnded: actionBound,
+			onTimeUpdate: actionBound,
+			onControllerChange: actionBound,
+		});
 	}
 
-	@computed get interacted(): boolean {
+	get interacted(): boolean {
 		return this.playQueue.interacted;
 	}
 
-	@computed get controller(): IPlayerController {
+	get controller(): IPlayerController {
 		return this.player.controller;
 	}
 
-	@computed get currentItem(): IPlayQueueItemStore | undefined {
+	get currentItem(): IPlayQueueItemStore | undefined {
 		return this.playQueue.currentItem;
 	}
 
-	@action.bound async onLoaded(): Promise<void> {
+	async onLoaded(): Promise<void> {
 		if (!this.interacted) {
 			return;
 		}
@@ -36,15 +46,15 @@ export class MiniPlayerStore implements IMiniPlayerStore {
 		await this.controller.play();
 	}
 
-	@action.bound onPlay(): void {
+	onPlay(): void {
 		this.player.onPlay();
 	}
 
-	@action.bound onPause(): void {
+	onPause(): void {
 		this.player.onPause();
 	}
 
-	@action.bound async onEnded(): Promise<void> {
+	async onEnded(): Promise<void> {
 		switch (this.bottomBar.repeat) {
 			case RepeatMode.One:
 				await this.controller.setCurrentTime(0);
@@ -73,11 +83,11 @@ export class MiniPlayerStore implements IMiniPlayerStore {
 		}
 	}
 
-	@action.bound onTimeUpdate(event: TimeEvent): void {
+	onTimeUpdate(event: TimeEvent): void {
 		this.player.onTimeUpdate(event);
 	}
 
-	@action.bound onControllerChange(value: IPlayerController): void {
+	onControllerChange(value: IPlayerController): void {
 		this.player.onControllerChange(value);
 	}
 }

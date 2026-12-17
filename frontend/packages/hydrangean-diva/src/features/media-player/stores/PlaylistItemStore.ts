@@ -3,20 +3,42 @@ import type { IPlaylistItemStore } from '@/features/media-player/interfaces/IPla
 import type { IPlaylistStore } from '@/features/media-player/interfaces/IPlaylistStore';
 import type { PlayQueueItemDto } from '@/features/media-player/interfaces/PlayQueueItemDto';
 import type { PlayerType } from '@aigamo/nostalgic-diva';
-import { action, computed, makeObservable, observable } from 'mobx';
+import { actionBound, computed, makeObservable, observable } from 'mobx';
 
 export class PlaylistItemStore implements IPlaylistItemStore {
 	static nextId = 1;
 
 	readonly id: number;
-	@observable isSelected = false;
+	isSelected = false;
 
 	constructor(
 		readonly playQueue: IPlayQueueStore,
 		readonly playlist: IPlaylistStore,
 		readonly dto: PlayQueueItemDto,
 	) {
-		makeObservable(this);
+		makeObservable(this, {
+			isSelected: observable,
+			isCurrent: computed,
+			index: computed,
+			isFirst: computed,
+			isLast: computed,
+			canMoveToTop: computed,
+			canMoveToBottom: computed,
+			canRemoveToTop: computed,
+			canRemoveOthers: computed,
+			unselect: actionBound,
+			select: actionBound,
+			toggleSelected: actionBound,
+			play: actionBound,
+			remove: actionBound,
+			playFirst: actionBound,
+			playNext: actionBound,
+			addToPlayQueue: actionBound,
+			moveToTop: actionBound,
+			moveToBottom: actionBound,
+			removeToTop: actionBound,
+			removeOthers: actionBound,
+		});
 
 		this.id = PlaylistItemStore.nextId++;
 	}
@@ -45,92 +67,92 @@ export class PlaylistItemStore implements IPlaylistItemStore {
 		return this.dto.title;
 	}
 
-	@computed get isCurrent(): boolean {
+	get isCurrent(): boolean {
 		return false; /* TODO */
 	}
 
-	@computed get index(): number {
+	get index(): number {
 		return this.playlist.items.indexOf(this);
 	}
 
-	@computed get isFirst(): boolean {
+	get isFirst(): boolean {
 		return this.index === 0;
 	}
 
-	@computed get isLast(): boolean {
+	get isLast(): boolean {
 		return this.index === this.playlist.items.length - 1;
 	}
 
-	@computed get canMoveToTop(): boolean {
+	get canMoveToTop(): boolean {
 		return !this.isFirst;
 	}
 
-	@computed get canMoveToBottom(): boolean {
+	get canMoveToBottom(): boolean {
 		return !this.isLast;
 	}
 
-	@computed get canRemoveToTop(): boolean {
+	get canRemoveToTop(): boolean {
 		return !this.isFirst;
 	}
 
-	@computed get canRemoveOthers(): boolean {
+	get canRemoveOthers(): boolean {
 		return this.playlist.hasMultipleItems;
 	}
 
-	@action.bound unselect(): void {
+	unselect(): void {
 		this.isSelected = false;
 	}
 
-	@action.bound select(): void {
+	select(): void {
 		this.isSelected = true;
 	}
 
-	@action.bound toggleSelected(): void {
+	toggleSelected(): void {
 		this.isSelected = !this.isSelected;
 	}
 
-	@action.bound play(): Promise<void> {
+	play(): Promise<void> {
 		this.playQueue.clearAndSetItems([
 			this.playQueue.createItemFromDto(this.dto),
 		]);
 		return Promise.resolve();
 	}
 
-	@action.bound remove(): Promise<void> {
+	remove(): Promise<void> {
 		return this.playlist.removeItems([this]);
 	}
 
-	@action.bound playFirst(): Promise<void> {
+	playFirst(): Promise<void> {
 		return this.playQueue.playFirst([
 			this.playQueue.createItemFromDto(this.dto),
 		]);
 	}
 
-	@action.bound playNext(): Promise<void> {
+	playNext(): Promise<void> {
 		return this.playQueue.playNext([
 			this.playQueue.createItemFromDto(this.dto),
 		]);
 	}
 
-	@action.bound addToPlayQueue(): Promise<void> {
+	addToPlayQueue(): Promise<void> {
 		return this.playQueue.addItems([
 			this.playQueue.createItemFromDto(this.dto),
 		]);
 	}
 
-	@action.bound moveToTop(): void {
+	moveToTop(): void {
 		this.playlist.moveItem(this, 0);
 	}
 
-	@action.bound moveToBottom(): void {
+	moveToBottom(): void {
 		this.playlist.moveItem(this, this.playlist.items.length - 1);
 	}
 
-	@action.bound removeToTop(): Promise<void> {
+	removeToTop(): Promise<void> {
 		return this.playlist.removeItemsAbove(this);
 	}
 
-	@action.bound removeOthers(): Promise<void> {
+	removeOthers(): Promise<void> {
 		return this.playlist.removeOtherItems(this);
 	}
 }

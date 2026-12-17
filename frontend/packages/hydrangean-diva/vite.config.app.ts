@@ -54,12 +54,6 @@ export default defineConfig({
 			},
 		}),
 	],
-	build: {
-		// https://github.com/elastic/eui/issues/5463#issuecomment-1107665339
-		dynamicImportVarsOptions: {
-			exclude: [],
-		},
-	},
 	server: {
 		port:
 			process.env.PORT !== undefined

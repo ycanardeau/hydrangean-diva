@@ -9,14 +9,22 @@ import { PlayQueueItemStore } from '@/features/media-player/stores/PlayQueueItem
 import { getOrAddSchema } from '@/shared/stores/getOrAddSchema';
 import type { IStateStore } from '@aigamo/route-sphere';
 import { pull } from 'lodash-es';
-import { action, computed, makeObservable, observable } from 'mobx';
+import {
+	actionBound,
+	computed,
+	computedStruct,
+	makeObservable,
+	observable,
+} from 'mobx';
 
 class PlayQueueLocalStorageStateStore implements IStateStore<PlayQueueDto> {
 	constructor(private readonly playQueue: PlayQueueStore) {
-		makeObservable(this);
+		makeObservable(this, {
+			state: computedStruct,
+		});
 	}
 
-	@computed.struct get state(): PlayQueueDto {
+	get state(): PlayQueueDto {
 		return {
 			version: '1.0',
 			items: this.playQueue.items.map((item) => item.dto),
@@ -37,15 +45,59 @@ class PlayQueueLocalStorageStateStore implements IStateStore<PlayQueueDto> {
 }
 
 export class PlayQueueStore implements IPlayQueueStore {
-	@observable interacted = false;
+	interacted = false;
 	readonly localStorageState: PlayQueueLocalStorageStateStore;
-	@observable items: IPlayQueueItemStore[] = [];
+	items: IPlayQueueItemStore[] = [];
 	// The item last toggled, from which Shift+click extends the selection.
 	private selectionAnchor: IPlayQueueItemStore | undefined;
-	@observable currentId: number | undefined;
+	currentId: number | undefined;
 
 	constructor() {
-		makeObservable(this);
+		makeObservable(this, {
+			interacted: observable,
+			items: observable,
+			currentId: observable,
+			isEmpty: computed,
+			canClear: computed,
+			currentItem: computed,
+			canPlay: computed,
+			canPause: computed,
+			hasMultipleItems: computed,
+			currentIndex: computed,
+			hasPreviousItem: computed,
+			hasNextItem: computed,
+			isLastItem: computed,
+			selectedItems: computed,
+			allItemsSelected: computed,
+			hasSelectedItems: computed,
+			selectedItemsOrAllItems: computed,
+			canAddSelectedItems: computed,
+			canPlaySelectedItemsNext: computed,
+			canRemoveSelectedItems: computed,
+			setItems: actionBound,
+			interact: actionBound,
+			clear: actionBound,
+			unselectAll: actionBound,
+			selectAll: actionBound,
+			toggleItemSelected: actionBound,
+			setCurrentItem: actionBound,
+			setNextItems: actionBound,
+			clearAndSetItems: actionBound,
+			playNext: actionBound,
+			playSelectedItemsNext: actionBound,
+			addItems: actionBound,
+			addSelectedItems: actionBound,
+			playFirst: actionBound,
+			moveItem: actionBound,
+			goToFirst: actionBound,
+			removeItems: actionBound,
+			removeSelectedItems: actionBound,
+			removeOtherItems: actionBound,
+			removeItemsAbove: actionBound,
+			previous: actionBound,
+			next: actionBound,
+			addItemFromDto: actionBound,
+		});
 
 		this.localStorageState = new PlayQueueLocalStorageStateStore(this);
 	}
@@ -59,31 +111,31 @@ export class PlayQueueStore implements IPlayQueueStore {
 		});
 	}
 
-	@computed get isEmpty(): boolean {
+	get isEmpty(): boolean {
 		return this.items.length === 0;
 	}
 
-	@computed get canClear(): boolean {
+	get canClear(): boolean {
 		return !this.isEmpty;
 	}
 
-	@computed get currentItem(): IPlayQueueItemStore | undefined {
+	get currentItem(): IPlayQueueItemStore | undefined {
 		return this.items.find((item) => item.id === this.currentId);
 	}
 
-	@computed get canPlay(): boolean {
+	get canPlay(): boolean {
 		return this.currentItem !== undefined;
 	}
 
-	@computed get canPause(): boolean {
+	get canPause(): boolean {
 		return this.currentItem !== undefined;
 	}
 
-	@computed get hasMultipleItems(): boolean {
+	get hasMultipleItems(): boolean {
 		return this.items.length > 1;
 	}
 
-	@computed get currentIndex(): number | undefined {
+	get currentIndex(): number | undefined {
 		return this.currentId !== undefined
 			? this.items.findIndex((item) => item.id === this.currentId)
 			: undefined;
@@ -93,7 +145,7 @@ export class PlayQueueStore implements IPlayQueueStore {
 			value !== undefined ? this.items.at(value)?.id : undefined;
 	}
 
-	@computed get hasPreviousItem(): boolean {
+	get hasPreviousItem(): boolean {
 		return (
 			this.hasMultipleItems &&
 			this.currentIndex !== undefined &&
@@ -101,7 +153,7 @@ export class PlayQueueStore implements IPlayQueueStore {
 		);
 	}
 
-	@computed get hasNextItem(): boolean {
+	get hasNextItem(): boolean {
 		return (
 			this.hasMultipleItems &&
 			this.currentIndex !== undefined &&
@@ -109,69 +161,69 @@ export class PlayQueueStore implements IPlayQueueStore {
 		);
 	}
 
-	@computed get isLastItem(): boolean {
+	get isLastItem(): boolean {
 		return (
 			this.currentIndex !== undefined &&
 			this.currentIndex === this.items.length - 1
 		);
 	}
 
-	@computed get selectedItems(): IPlayQueueItemStore[] {
+	get selectedItems(): IPlayQueueItemStore[] {
 		return this.items.filter((item) => item.isSelected);
 	}
 
-	@computed get allItemsSelected(): boolean {
+	get allItemsSelected(): boolean {
 		return this.selectedItems.length === this.items.length;
 	}
 
-	@computed get hasSelectedItems(): boolean {
+	get hasSelectedItems(): boolean {
 		return this.selectedItems.length > 0;
 	}
 
-	@computed get selectedItemsOrAllItems(): IPlayQueueItemStore[] {
+	get selectedItemsOrAllItems(): IPlayQueueItemStore[] {
 		return this.hasSelectedItems ? this.selectedItems : this.items;
 	}
 
-	@computed get canAddSelectedItems(): boolean {
+	get canAddSelectedItems(): boolean {
 		return !this.isEmpty && this.hasSelectedItems;
 	}
 
-	@computed get canPlaySelectedItemsNext(): boolean {
+	get canPlaySelectedItemsNext(): boolean {
 		return !this.isEmpty && this.hasSelectedItems;
 	}
 
-	@computed get canRemoveSelectedItems(): boolean {
+	get canRemoveSelectedItems(): boolean {
 		return !this.isEmpty && this.hasSelectedItems;
 	}
 
-	@action.bound setItems(value: IPlayQueueItemStore[]): void {
+	setItems(value: IPlayQueueItemStore[]): void {
 		this.items = value;
 	}
 
-	@action.bound interact(): void {
+	interact(): void {
 		this.interacted = true;
 	}
 
-	@action.bound clear(): void {
+	clear(): void {
 		this.interact();
 
 		this.currentIndex = undefined;
 		this.items = [];
 	}
 
-	@action.bound unselectAll(): void {
+	unselectAll(): void {
 		for (const item of this.items) {
 			item.unselect();
 		}
 	}
 
-	@action.bound selectAll(): void {
+	selectAll(): void {
 		for (const item of this.items) {
 			item.select();
 		}
 	}
 
-	@action.bound toggleItemSelected(
+	toggleItemSelected(
 		item: IPlayQueueItemStore,
 		extendSelection = false,
 	): void {
@@ -201,13 +253,13 @@ export class PlayQueueStore implements IPlayQueueStore {
 		this.selectionAnchor = item;
 	}
 
-	@action.bound setCurrentItem(item: IPlayQueueItemStore | undefined): void {
+	setCurrentItem(item: IPlayQueueItemStore | undefined): void {
 		this.interact();
 
 		this.currentId = item?.id;
 	}
 
-	@action.bound setNextItems(items: IPlayQueueItemStore[]): void {
+	setNextItems(items: IPlayQueueItemStore[]): void {
 		if (this.currentIndex === undefined) {
 			return;
 		}
@@ -215,7 +267,7 @@ export class PlayQueueStore implements IPlayQueueStore {
 		this.items.splice(this.currentIndex + 1, 0, ...items);
 	}
 
-	@action.bound clearAndSetItems(items: IPlayQueueItemStore[]): void {
+	clearAndSetItems(items: IPlayQueueItemStore[]): void {
 		this.clear();
 
 		this.setCurrentItem(items[0]);
@@ -223,7 +275,7 @@ export class PlayQueueStore implements IPlayQueueStore {
 		this.setNextItems(items);
 	}
 
-	@action.bound async playNext(items: IPlayQueueItemStore[]): Promise<void> {
+	async playNext(items: IPlayQueueItemStore[]): Promise<void> {
 		if (this.isEmpty) {
 			this.clearAndSetItems(items);
 			return;
@@ -232,7 +284,7 @@ export class PlayQueueStore implements IPlayQueueStore {
 		this.setNextItems(items);
 	}
 
-	@action.bound async playSelectedItemsNext(): Promise<void> {
+	async playSelectedItemsNext(): Promise<void> {
 		await this.playNext(
 			this.selectedItemsOrAllItems.map((item) => item.clone()),
 		);
@@ -240,7 +292,7 @@ export class PlayQueueStore implements IPlayQueueStore {
 		this.unselectAll();
 	}
 
-	@action.bound async addItems(items: IPlayQueueItemStore[]): Promise<void> {
+	async addItems(items: IPlayQueueItemStore[]): Promise<void> {
 		if (this.isEmpty) {
 			this.clearAndSetItems(items);
 			return;
@@ -249,7 +301,7 @@ export class PlayQueueStore implements IPlayQueueStore {
 		this.items.push(...items);
 	}
 
-	@action.bound async addSelectedItems(): Promise<void> {
+	async addSelectedItems(): Promise<void> {
 		await this.addItems(
 			this.selectedItemsOrAllItems.map((item) => item.clone()),
 		);
@@ -257,7 +309,7 @@ export class PlayQueueStore implements IPlayQueueStore {
 		this.unselectAll();
 	}
 
-	@action.bound async playFirst(items: IPlayQueueItemStore[]): Promise<void> {
+	async playFirst(items: IPlayQueueItemStore[]): Promise<void> {
 		if (this.isEmpty) {
 			this.clearAndSetItems(items);
 			return;
@@ -274,12 +326,12 @@ export class PlayQueueStore implements IPlayQueueStore {
 		this.currentIndex = currentIndex;
 	}
 
-	@action.bound moveItem(item: IPlayQueueItemStore, index: number): void {
+	moveItem(item: IPlayQueueItemStore, index: number): void {
 		const element = this.items.splice(this.items.indexOf(item), 1)[0];
 		this.items.splice(index, 0, element);
 	}
 
-	@action.bound async goToFirst(): Promise<void> {
+	async goToFirst(): Promise<void> {
 		if (this.currentIndex === undefined) {
 			return;
 		}
@@ -287,9 +339,7 @@ export class PlayQueueStore implements IPlayQueueStore {
 		this.currentIndex = 0;
 	}
 
-	@action.bound async removeItems(
-		items: IPlayQueueItemStore[],
-	): Promise<void> {
+	async removeItems(items: IPlayQueueItemStore[]): Promise<void> {
 		// Note: We need to remove the current (if any) and other (previous and/or next) items separately,
 		// so that the current index can be set properly even if the current item was removed.
 
@@ -322,31 +372,27 @@ export class PlayQueueStore implements IPlayQueueStore {
 		}
 	}
 
-	@action.bound async removeSelectedItems(): Promise<void> {
+	async removeSelectedItems(): Promise<void> {
 		await this.removeItems(this.selectedItemsOrAllItems);
 
 		this.unselectAll();
 	}
 
-	@action.bound async removeOtherItems(
-		item: IPlayQueueItemStore,
-	): Promise<void> {
+	async removeOtherItems(item: IPlayQueueItemStore): Promise<void> {
 		const itemId = item.id;
 		return this.removeItems(
 			this.items.filter((item) => item.id !== itemId),
 		);
 	}
 
-	@action.bound async removeItemsAbove(
-		item: IPlayQueueItemStore,
-	): Promise<void> {
+	async removeItemsAbove(item: IPlayQueueItemStore): Promise<void> {
 		const itemIndex = this.items.indexOf(item);
 		return this.removeItems(
 			this.items.filter((_, index) => index < itemIndex),
 		);
 	}
 
-	@action.bound async previous(): Promise<void> {
+	async previous(): Promise<void> {
 		if (this.currentIndex === undefined) {
 			return;
 		}
@@ -360,7 +406,7 @@ export class PlayQueueStore implements IPlayQueueStore {
 		this.currentIndex--;
 	}
 
-	@action.bound async next(): Promise<void> {
+	async next(): Promise<void> {
 		if (this.currentIndex === undefined) {
 			return;
 		}
@@ -374,7 +420,7 @@ export class PlayQueueStore implements IPlayQueueStore {
 		this.currentIndex++;
 	}
 
-	@action.bound addItemFromDto(dto: PlayQueueItemDto): Promise<void> {
+	addItemFromDto(dto: PlayQueueItemDto): Promise<void> {
 		const item = this.createItemFromDto(dto);
 
 		return this.addItems([item]);

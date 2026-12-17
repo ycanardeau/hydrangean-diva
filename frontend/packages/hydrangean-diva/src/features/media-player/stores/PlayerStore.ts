@@ -4,48 +4,62 @@ import {
 	type TimeEvent,
 	nullPlayerController,
 } from '@aigamo/nostalgic-diva';
-import { action, makeObservable, observable } from 'mobx';
+import { actionBound, makeObservable, observable } from 'mobx';
 
 export class PlayerStore implements IPlayerStore {
-	@observable controller: IPlayerController = nullPlayerController;
-	@observable playing = false;
-	@observable percent = 0;
-	@observable seeking = false;
-	@observable seconds = 0;
+	controller: IPlayerController = nullPlayerController;
+	playing = false;
+	percent = 0;
+	seeking = false;
+	seconds = 0;
 
 	constructor() {
-		makeObservable(this);
+		makeObservable(this, {
+			controller: observable,
+			playing: observable,
+			percent: observable,
+			seeking: observable,
+			seconds: observable,
+			setPlaying: actionBound,
+			setPercent: actionBound,
+			setSeeking: actionBound,
+			onControllerChange: actionBound,
+			onPlay: actionBound,
+			onPause: actionBound,
+			onEnded: actionBound,
+			onTimeUpdate: actionBound,
+		});
 	}
 
-	@action.bound setPlaying(value: boolean): void {
+	setPlaying(value: boolean): void {
 		this.playing = value;
 	}
 
-	@action.bound setPercent(value: number): void {
+	setPercent(value: number): void {
 		this.percent = value;
 	}
 
-	@action.bound setSeeking(value: boolean): void {
+	setSeeking(value: boolean): void {
 		this.seeking = value;
 	}
 
-	@action.bound onControllerChange(value: IPlayerController): void {
+	onControllerChange(value: IPlayerController): void {
 		this.controller = value;
 	}
 
-	@action.bound onPlay(): void {
+	onPlay(): void {
 		this.playing = true;
 	}
 
-	@action.bound onPause(): void {
+	onPause(): void {
 		this.playing = false;
 	}
 
-	@action.bound onEnded(): void {
+	onEnded(): void {
 		this.playing = false;
 	}
 
-	@action.bound onTimeUpdate({ percent, seconds }: TimeEvent): void {
+	onTimeUpdate({ percent, seconds }: TimeEvent): void {
 		if (seconds !== undefined) {
 			this.seconds = seconds;
 		}

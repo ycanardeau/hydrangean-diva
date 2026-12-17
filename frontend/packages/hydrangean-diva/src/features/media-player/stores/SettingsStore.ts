@@ -2,7 +2,13 @@ import type { ISettingsStore } from '@/features/media-player/interfaces/ISetting
 import { getOrAddSchema } from '@/shared/stores/getOrAddSchema';
 import type { IStateStore } from '@aigamo/route-sphere';
 import type { JSONSchemaType } from 'ajv';
-import { action, computed, makeObservable, observable } from 'mobx';
+import {
+	actionBound,
+	computed,
+	computedStruct,
+	makeObservable,
+	observable,
+} from 'mobx';
 
 interface SettingsLocalStorageState {
 	youTubeApiKey?: string;
@@ -21,10 +27,12 @@ export const SettingsLocalStorageStateSchema: JSONSchemaType<SettingsLocalStorag
 
 class SettingsLocalStorageStateStore implements IStateStore<SettingsLocalStorageState> {
 	constructor(private readonly settings: SettingsStore) {
-		makeObservable(this);
+		makeObservable(this, {
+			state: computedStruct,
+		});
 	}
 
-	@computed.struct get state(): SettingsLocalStorageState {
+	get state(): SettingsLocalStorageState {
 		return {
 			youTubeApiKey: this.settings.youTubeApiKey || undefined,
 		};
@@ -43,19 +51,23 @@ class SettingsLocalStorageStateStore implements IStateStore<SettingsLocalStorage
 
 export class SettingsStore implements ISettingsStore {
 	readonly localStorageState: SettingsLocalStorageStateStore;
-	@observable youTubeApiKey = '';
+	youTubeApiKey = '';
 
 	constructor() {
-		makeObservable(this);
+		makeObservable(this, {
+			youTubeApiKey: observable,
+			hasYouTubeApiKey: computed,
+			setYouTubeApiKey: actionBound,
+		});
 
 		this.localStorageState = new SettingsLocalStorageStateStore(this);
 	}
 
-	@computed get hasYouTubeApiKey(): boolean {
+	get hasYouTubeApiKey(): boolean {
 		return this.youTubeApiKey.length > 0;
 	}
 
-	@action.bound setYouTubeApiKey(value: string): void {
+	setYouTubeApiKey(value: string): void {
 		this.youTubeApiKey = value.trim();
 	}
 }

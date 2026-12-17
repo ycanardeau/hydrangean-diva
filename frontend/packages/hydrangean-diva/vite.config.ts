@@ -30,10 +30,6 @@ export default defineConfig({
 			fileName: (format) => `index.${format}.js`,
 		},
 		sourcemap: true,
-		// https://github.com/elastic/eui/issues/5463#issuecomment-1107665339
-		dynamicImportVarsOptions: {
-			exclude: [],
-		},
 	},
 	server: {},
 });

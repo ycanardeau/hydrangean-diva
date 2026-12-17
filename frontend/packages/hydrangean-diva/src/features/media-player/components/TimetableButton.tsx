@@ -60,7 +60,7 @@ const TimetableList = observer((): ReactElement => {
 	}
 
 	return (
-		<EuiListGroup flush maxWidth="none" gutterSize="none" size="s">
+		<EuiListGroup maxWidth="none">
 			{timetable.entries.map((entry, index) => (
 				<EuiListGroupItem
 					key={index}

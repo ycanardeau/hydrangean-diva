@@ -19,9 +19,10 @@ import { getOrAddSchema } from '@/shared/stores/getOrAddSchema';
 import type { IStateStore } from '@aigamo/route-sphere';
 import type { JSONSchemaType } from 'ajv';
 import {
-	action,
-	comparer,
+	actionBound,
+	compareStructural,
 	computed,
+	computedStruct,
 	makeObservable,
 	observable,
 	reaction,
@@ -56,10 +57,12 @@ export const TimetableLocalStorageStateSchema: JSONSchemaType<TimetableLocalStor
 
 class TimetableLocalStorageStateStore implements IStateStore<TimetableLocalStorageState> {
 	constructor(private readonly timetable: TimetableStore) {
-		makeObservable(this);
+		makeObservable(this, {
+			state: computedStruct,
+		});
 	}
 
-	@computed.struct get state(): TimetableLocalStorageState {
+	get state(): TimetableLocalStorageState {
 		return {
 			version: '1.0',
 			timetables: Object.fromEntries(this.timetable.timetables),
@@ -85,9 +88,9 @@ export class TimetableStore implements ITimetableStore {
 	readonly localStorageState: TimetableLocalStorageStateStore;
 	readonly timetables = observable.map<string, TimetableEntryDto[]>();
 	// The video for which `loading` and `error` apply.
-	@observable private statusKey: string | undefined;
-	@observable private statusLoading = false;
-	@observable private statusError: string | undefined;
+	private statusKey: string | undefined;
+	private statusLoading = false;
+	private statusError: string | undefined;
 
 	constructor(
 		private readonly player: IPlayerStore,
@@ -98,28 +101,47 @@ export class TimetableStore implements ITimetableStore {
 			fetchTopComments: fetchYouTubeTopComments,
 		},
 	) {
-		makeObservable(this);
+		makeObservable<
+			TimetableStore,
+			'statusKey' | 'statusLoading' | 'statusError' | 'currentKey'
+		>(this, {
+			statusKey: observable,
+			statusLoading: observable,
+			statusError: observable,
+			currentItem: computed,
+			currentKey: computed,
+			entries: computed,
+			currentEntryIndex: computed,
+			loading: computed,
+			error: computed,
+			canFetch: computed,
+			canEdit: computed,
+			canSeek: computed,
+			fetch: actionBound,
+			setText: actionBound,
+			seekTo: actionBound,
+		});
 
 		this.localStorageState = new TimetableLocalStorageStateStore(this);
 	}
 
-	@computed get currentItem(): IPlayQueueItemStore | undefined {
+	get currentItem(): IPlayQueueItemStore | undefined {
 		return this.playQueue.currentItem;
 	}
 
-	@computed private get currentKey(): string | undefined {
+	private get currentKey(): string | undefined {
 		return this.currentItem !== undefined
 			? getKey(this.currentItem)
 			: undefined;
 	}
 
-	@computed get entries(): TimetableEntryDto[] | undefined {
+	get entries(): TimetableEntryDto[] | undefined {
 		return this.currentKey !== undefined
 			? this.timetables.get(this.currentKey)
 			: undefined;
 	}
 
-	@computed get currentEntryIndex(): number | undefined {
+	get currentEntryIndex(): number | undefined {
 		if (this.entries === undefined) {
 			return undefined;
 		}
@@ -134,17 +156,17 @@ export class TimetableStore implements ITimetableStore {
 		return undefined;
 	}
 
-	@computed get loading(): boolean {
+	get loading(): boolean {
 		return this.statusKey === this.currentKey && this.statusLoading;
 	}
 
-	@computed get error(): string | undefined {
+	get error(): string | undefined {
 		return this.statusKey === this.currentKey
 			? this.statusError
 			: undefined;
 	}
 
-	@computed get canFetch(): boolean {
+	get canFetch(): boolean {
 		return (
 			this.currentItem?.type === 'YouTube' &&
 			this.settings.hasYouTubeApiKey &&
@@ -152,15 +174,15 @@ export class TimetableStore implements ITimetableStore {
 		);
 	}
 
-	@computed get canEdit(): boolean {
+	get canEdit(): boolean {
 		return this.currentItem !== undefined;
 	}
 
-	@computed get canSeek(): boolean {
+	get canSeek(): boolean {
 		return this.player.controller.supports('setCurrentTime');
 	}
 
-	@action.bound async fetch(): Promise<void> {
+	async fetch(): Promise<void> {
 		const item = this.currentItem;
 		if (item === undefined || !this.canFetch) {
 			return;
@@ -210,7 +232,7 @@ export class TimetableStore implements ITimetableStore {
 		}
 	}
 
-	@action.bound setText(text: string): void {
+	setText(text: string): void {
 		if (this.currentKey === undefined) {
 			return;
 		}
@@ -222,7 +244,7 @@ export class TimetableStore implements ITimetableStore {
 		}
 	}
 
-	@action.bound async seekTo(entry: TimetableEntryDto): Promise<void> {
+	async seekTo(entry: TimetableEntryDto): Promise<void> {
 		await this.player.controller.setCurrentTime(entry.seconds);
 	}
 
@@ -244,7 +266,7 @@ export class TimetableStore implements ITimetableStore {
 					await this.fetch();
 				}
 			},
-			{ fireImmediately: true, equals: comparer.structural },
+			{ fireImmediately: true, equals: compareStructural },
 		);
 	}
 }

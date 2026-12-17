@@ -9,7 +9,6 @@ import {
 	EuiFlexItem,
 	EuiHeader,
 	EuiHeaderLinks,
-	EuiHeaderLogo,
 	EuiHeaderSectionItemButton,
 	EuiIcon,
 	EuiListGroup,
@@ -32,6 +31,7 @@ import {
 } from '@tanstack/react-router';
 import EasyModal from 'ez-modal-react';
 import {
+	type MouseEvent,
 	type ReactElement,
 	type ReactNode,
 	useCallback,
@@ -165,8 +165,6 @@ export const Header = (): ReactElement => {
 						listItems={listItems}
 						maxWidth="none"
 						color="text"
-						gutterSize="none"
-						size="s"
 					/>
 				</EuiCollapsibleNavGroup>
 			</EuiFlexItem>
@@ -174,17 +172,23 @@ export const Header = (): ReactElement => {
 	);
 
 	const leftSectionItems: ReactNode[] = [
-		<EuiHeaderLogo
-			iconType={
-				process.env.NODE_ENV === 'production'
-					? '/hydrangean-diva/favicon.ico'
-					: '/favicon.ico'
-			}
+		<EuiHeaderSectionItemButton
 			href="/"
-			onClick={(e): void => {
+			onClick={(e: MouseEvent): void => {
 				e.preventDefault();
 			}}
-		/>,
+			aria-label="Hydrangean Diva"
+		>
+			<EuiIcon
+				type={
+					process.env.NODE_ENV === 'production'
+						? '/hydrangean-diva/favicon.ico'
+						: '/favicon.ico'
+				}
+				size="l"
+				aria-hidden="true"
+			/>
+		</EuiHeaderSectionItemButton>,
 		collapsibleNav,
 		commitHash && (
 			<EuiBadge

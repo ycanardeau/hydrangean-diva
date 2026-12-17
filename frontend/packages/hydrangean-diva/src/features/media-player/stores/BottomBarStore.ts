@@ -7,7 +7,13 @@ import { getOrAddSchema } from '@/shared/stores/getOrAddSchema';
 import type { IPlayerController } from '@aigamo/nostalgic-diva';
 import type { IStateStore } from '@aigamo/route-sphere';
 import type { JSONSchemaType } from 'ajv';
-import { action, computed, makeObservable, observable } from 'mobx';
+import {
+	actionBound,
+	computed,
+	computedStruct,
+	makeObservable,
+	observable,
+} from 'mobx';
 
 interface BottomBarLocalStorageState {
 	repeat?: RepeatMode;
@@ -32,10 +38,12 @@ export const BottomBarLocalStorageStateSchema: JSONSchemaType<BottomBarLocalStor
 
 class BottomBarLocalStorageStateStore implements IStateStore<BottomBarLocalStorageState> {
 	constructor(private readonly bottomBar: BottomBarStore) {
-		makeObservable(this);
+		makeObservable(this, {
+			state: computedStruct,
+		});
 	}
 
-	@computed.struct get state(): BottomBarLocalStorageState {
+	get state(): BottomBarLocalStorageState {
 		return {
 			repeat: this.bottomBar.repeat,
 			shuffle: this.bottomBar.shuffle,
@@ -56,86 +64,114 @@ class BottomBarLocalStorageStateStore implements IStateStore<BottomBarLocalStora
 
 export class BottomBarStore implements IBottomBarStore {
 	readonly localStorageState: BottomBarLocalStorageStateStore;
-	@observable repeat = RepeatMode.Off;
-	@observable shuffle = false;
+	repeat = RepeatMode.Off;
+	shuffle = false;
 
 	constructor(
 		private readonly player: IPlayerStore,
 		private readonly playQueue: IPlayQueueStore,
 	) {
-		makeObservable(this);
+		makeObservable(this, {
+			repeat: observable,
+			shuffle: observable,
+			controller: computed,
+			playing: computed,
+			percent: computed,
+			canSeek: computed,
+			currentItem: computed,
+			canToggleRepeat: computed,
+			canToggleShuffle: computed,
+			canPlay: computed,
+			canPause: computed,
+			canPrevious: computed,
+			canNext: computed,
+			canSkipBack10: computed,
+			canSkipForward30: computed,
+			canRemoveFromPlayQueue: computed,
+			setPercent: actionBound,
+			setSeeking: actionBound,
+			toggleRepeat: actionBound,
+			toggleShuffle: actionBound,
+			play: actionBound,
+			pause: actionBound,
+			previous: actionBound,
+			next: actionBound,
+			skipBack10: actionBound,
+			skipForward30: actionBound,
+			removeFromPlayQueue: actionBound,
+		});
 
 		this.localStorageState = new BottomBarLocalStorageStateStore(this);
 	}
 
-	@computed get controller(): IPlayerController {
+	get controller(): IPlayerController {
 		return this.player.controller;
 	}
 
-	@computed get playing(): boolean {
+	get playing(): boolean {
 		return this.player.playing;
 	}
 
-	@computed get percent(): number {
+	get percent(): number {
 		return this.player.percent;
 	}
 
-	@computed get canSeek(): boolean {
+	get canSeek(): boolean {
 		return (
 			!this.playQueue.isEmpty &&
 			this.controller.supports('setCurrentTime')
 		);
 	}
 
-	@computed get currentItem(): IPlayQueueItemStore | undefined {
+	get currentItem(): IPlayQueueItemStore | undefined {
 		return this.playQueue.currentItem;
 	}
 
-	@computed get canToggleRepeat(): boolean {
+	get canToggleRepeat(): boolean {
 		return true;
 	}
 
-	@computed get canToggleShuffle(): boolean {
-		return false /* TODO */;
+	get canToggleShuffle(): boolean {
+		return false; /* TODO */
 	}
 
-	@computed get canPlay(): boolean {
+	get canPlay(): boolean {
 		return this.playQueue.canPlay && this.controller.supports('play');
 	}
 
-	@computed get canPause(): boolean {
+	get canPause(): boolean {
 		return this.playQueue.canPause && this.controller.supports('pause');
 	}
 
-	@computed get canPrevious(): boolean {
+	get canPrevious(): boolean {
 		return !this.playQueue.isEmpty;
 	}
 
-	@computed get canNext(): boolean {
+	get canNext(): boolean {
 		return this.playQueue.hasNextItem;
 	}
 
-	@computed get canSkipBack10(): boolean {
+	get canSkipBack10(): boolean {
 		return this.canSeek;
 	}
 
-	@computed get canSkipForward30(): boolean {
+	get canSkipForward30(): boolean {
 		return this.canSeek;
 	}
 
-	@computed get canRemoveFromPlayQueue(): boolean {
+	get canRemoveFromPlayQueue(): boolean {
 		return !this.playQueue.isEmpty;
 	}
 
-	@action.bound setPercent(value: number): void {
+	setPercent(value: number): void {
 		this.player.setPercent(value);
 	}
 
-	@action.bound setSeeking(value: boolean): void {
+	setSeeking(value: boolean): void {
 		this.player.setSeeking(value);
 	}
 
-	@action.bound toggleRepeat(): void {
+	toggleRepeat(): void {
 		switch (this.repeat) {
 			case RepeatMode.Off:
 				this.repeat = RepeatMode.All;
@@ -149,19 +185,19 @@ export class BottomBarStore implements IBottomBarStore {
 		}
 	}
 
-	@action.bound toggleShuffle(): void {
+	toggleShuffle(): void {
 		this.shuffle = !this.shuffle;
 	}
 
-	@action.bound play(): Promise<void> {
+	play(): Promise<void> {
 		return this.controller.play();
 	}
 
-	@action.bound pause(): Promise<void> {
+	pause(): Promise<void> {
 		return this.controller.pause();
 	}
 
-	@action.bound async previous(): Promise<void> {
+	async previous(): Promise<void> {
 		if (this.playQueue.hasPreviousItem) {
 			const currentTime = await this.controller.getCurrentTime();
 			if (currentTime === undefined || currentTime < 5) {
@@ -174,11 +210,11 @@ export class BottomBarStore implements IBottomBarStore {
 		}
 	}
 
-	@action.bound next(): Promise<void> {
+	next(): Promise<void> {
 		return this.playQueue.next();
 	}
 
-	@action.bound async skipBack10(): Promise<void> {
+	async skipBack10(): Promise<void> {
 		const currentTime = await this.controller.getCurrentTime();
 
 		if (currentTime !== undefined) {
@@ -186,7 +222,7 @@ export class BottomBarStore implements IBottomBarStore {
 		}
 	}
 
-	@action.bound async skipForward30(): Promise<void> {
+	async skipForward30(): Promise<void> {
 		const currentTime = await this.controller.getCurrentTime();
 
 		if (currentTime !== undefined) {
@@ -194,7 +230,7 @@ export class BottomBarStore implements IBottomBarStore {
 		}
 	}
 
-	@action.bound async removeFromPlayQueue(): Promise<void> {
+	async removeFromPlayQueue(): Promise<void> {
 		if (this.currentItem !== undefined) {
 			await this.playQueue.removeItems([this.currentItem]);
 		}

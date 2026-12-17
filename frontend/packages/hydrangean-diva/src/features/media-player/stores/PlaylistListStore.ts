@@ -3,7 +3,7 @@ import type { IPlaylistListStore } from '@/features/media-player/interfaces/IPla
 import { PlaylistListItemStore } from '@/features/media-player/stores/PlaylistListItemStore';
 import type { IStateStore } from '@aigamo/route-sphere';
 import { pull } from 'lodash-es';
-import { action, computed, makeObservable, observable } from 'mobx';
+import { actionBound, computedStruct, makeObservable, observable } from 'mobx';
 
 interface PlaylistListLocalStorageState {
 	items?: {
@@ -14,10 +14,12 @@ interface PlaylistListLocalStorageState {
 
 class PlaylistListLocalStorageStateStore implements IStateStore<PlaylistListLocalStorageState> {
 	constructor(private readonly playlistList: PlaylistListStore) {
-		makeObservable(this);
+		makeObservable(this, {
+			state: computedStruct,
+		});
 	}
 
-	@computed.struct get state(): PlaylistListLocalStorageState {
+	get state(): PlaylistListLocalStorageState {
 		return {
 			items: this.playlistList.items.map((item) => ({
 				id: item.id,
@@ -39,17 +41,21 @@ class PlaylistListLocalStorageStateStore implements IStateStore<PlaylistListLoca
 
 	// eslint-disable-next-line @typescript-eslint/no-unused-vars
 	validateState(state: unknown): state is PlaylistListLocalStorageState {
-		return true /* TODO: implement */;
+		return true; /* TODO: implement */
 	}
 }
 
 export class PlaylistListStore implements IPlaylistListStore {
 	readonly localStorageState: PlaylistListLocalStorageStateStore;
-	@observable
 	items: IPlaylistListItemStore[] = [];
 
 	constructor() {
-		makeObservable(this);
+		makeObservable(this, {
+			items: observable,
+			setItems: actionBound,
+			addItem: actionBound,
+			removeItem: actionBound,
+		});
 
 		this.localStorageState = new PlaylistListLocalStorageStateStore(this);
 	}
@@ -58,17 +64,15 @@ export class PlaylistListStore implements IPlaylistListStore {
 		return new PlaylistListItemStore(this, crypto.randomUUID(), name);
 	}
 
-	@action.bound setItems(value: IPlaylistListItemStore[]): void {
+	setItems(value: IPlaylistListItemStore[]): void {
 		this.items = value;
 	}
 
-	@action.bound async addItem(item: IPlaylistListItemStore): Promise<void> {
+	async addItem(item: IPlaylistListItemStore): Promise<void> {
 		this.items.push(item);
 	}
 
-	@action.bound async removeItem(
-		item: IPlaylistListItemStore,
-	): Promise<void> {
+	async removeItem(item: IPlaylistListItemStore): Promise<void> {
 		pull(this.items, item);
 	}
 }
