@@ -1,4 +1,5 @@
 import { AddVideoButton } from '@/features/media-player/components/AddVideoButton';
+import { MenuPopover } from '@/features/media-player/components/MenuPopover';
 import { headerHeight } from '@/features/media-player/helpers/headerHeight';
 import type { IPlayQueueStore } from '@/features/media-player/interfaces/IPlayQueueStore';
 import {
@@ -12,7 +13,6 @@ import {
 	EuiFlexItem,
 	EuiHideFor,
 	EuiIcon,
-	EuiPopover,
 	EuiShowFor,
 	useEuiTheme,
 } from '@elastic/eui';
@@ -124,7 +124,8 @@ const MorePopover = memo(({ playQueue }: MorePopoverProps): ReactElement => {
 	const closePopover = useCallback(() => setIsOpen(false), []);
 
 	return (
-		<EuiPopover
+		<MenuPopover
+			title="More options" /* LOC */
 			button={
 				<EuiButtonIcon
 					display="base"
@@ -142,7 +143,7 @@ const MorePopover = memo(({ playQueue }: MorePopoverProps): ReactElement => {
 				playQueue={playQueue}
 				closePopover={closePopover}
 			/>
-		</EuiPopover>
+		</MenuPopover>
 	);
 });
 

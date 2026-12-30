@@ -19,8 +19,8 @@ export const SeekBar = observer((): ReactElement => {
 		[bottomBar],
 	);
 
-	const handleMouseDown = useCallback(
-		(e: React.MouseEvent<HTMLInputElement>) => {
+	const handlePointerDown = useCallback(
+		(e: React.PointerEvent<HTMLInputElement>) => {
 			if (e.button === 0) {
 				bottomBar.setSeeking(true);
 			}
@@ -28,8 +28,13 @@ export const SeekBar = observer((): ReactElement => {
 		[bottomBar],
 	);
 
-	const handleMouseUp = useCallback(
-		async (e: React.MouseEvent<HTMLInputElement>) => {
+	const handlePointerCancel = useCallback(
+		() => bottomBar.setSeeking(false),
+		[bottomBar],
+	);
+
+	const handlePointerUp = useCallback(
+		async (e: React.PointerEvent<HTMLInputElement>) => {
 			if (e.button === 0) {
 				const percent = Number(e.currentTarget.value) / 100;
 
@@ -51,11 +56,13 @@ export const SeekBar = observer((): ReactElement => {
 			step={0.0000001}
 			value={bottomBar.percent * 100}
 			onChange={handleChange}
-			onMouseDown={handleMouseDown}
-			onMouseUp={handleMouseUp}
+			// Fingers don't cause mouse events while they drag.
+			onPointerDown={handlePointerDown}
+			onPointerCancel={handlePointerCancel}
+			onPointerUp={handlePointerUp}
 			fullWidth
 			showRange
-			css={{ blockSize: 32 }}
+			css={{ blockSize: 32, touchAction: 'none' }}
 			disabled={!bottomBar.canSeek}
 		/>
 	);
