@@ -1,3 +1,7 @@
+## 0.0.1-alpha.81 (2026-12-30)
+
+This was a version bump only for @aigamo/hydrangean-diva to align it with other projects, there were no code changes.
+
 ## 0.0.1-alpha.80 (2026-12-24)
 
 This was a version bump only for @aigamo/hydrangean-diva to align it with other projects, there were no code changes.
