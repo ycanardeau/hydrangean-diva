@@ -143,7 +143,7 @@ await diva.setCurrentTime(seconds);
 
 ## YouTube recovery
 
-YouTube videos are embedded from `https://www.youtube-nocookie.com` by default. A player that has been idle for 30 minutes is replaced on the next `play` or `loadVideo`. When a video fails to start, the player is replaced once, then once more using `https://www.youtube.com`, and finally `onPlaybackFailed` is fired. The fallback host is kept until the player is unmounted.
+YouTube videos are embedded from `https://www.youtube-nocookie.com` by default. A player that has been idle for 30 minutes is replaced on the next `play` or `loadVideo`. When a video fails to start (including when YouTube asks to sign in), the player is replaced once, then once more using `https://www.youtube.com`, and finally `onPlaybackFailed` is fired. The fallback host is kept until the player is unmounted.
 
 To always use `https://www.youtube.com`, pass `youTubeHost="https://www.youtube.com"` to `NostalgicDiva`.
 

@@ -16,6 +16,40 @@ import {
 
 test.describe.configure({ timeout: 90_000 });
 
+// Replaces every player response in `value`, however deeply it is nested.
+function denyPlayback(value: unknown): unknown {
+	if (Array.isArray(value)) return value.map(denyPlayback);
+	if (typeof value !== 'object' || value === null) return value;
+
+	const { streamingData, ...rest } = value as Record<string, unknown>;
+	const result = Object.fromEntries(
+		Object.entries(rest).map(([key, child]) => [key, denyPlayback(child)]),
+	);
+	return streamingData === undefined
+		? result
+		: {
+				...result,
+				playabilityStatus: {
+					status: 'LOGIN_REQUIRED',
+					reason: 'Sign in to confirm you’re not a bot',
+				},
+			};
+}
+
+// Makes the real YouTube player believe that it has to ask to sign in.
+async function requireYouTubeSignIn(page: Page, host: string): Promise<void> {
+	// YouTube gets the player response from either of these.
+	for (const path of ['player', 'navigation/resolve_url']) {
+		await page.route(`${host}/youtubei/v1/${path}?*`, async (route) => {
+			const response = await route.fetch();
+			await route.fulfill({
+				response,
+				json: denyPlayback(await response.json()),
+			});
+		});
+	}
+}
+
 // Embeds drop commands sent before they are ready, so (like a real host)
 // wait for `onLoaded` before driving playback.
 async function expectLoaded(page: Page, id: string): Promise<void> {
@@ -123,6 +157,42 @@ test('YouTube: falls back to youtube.com when playback never starts', async ({
 		page.locator('iframe[src^="https://www.youtube.com/embed"]'),
 	).toHaveCount(1, { timeout: 30_000 });
 	await expectEvent(page, 'play', 30_000);
+});
+
+test.describe('YouTube asks to sign in', () => {
+	// Requests made by a service worker cannot be intercepted.
+	test.use({ serviceWorkers: 'block' });
+
+	test('falls back to youtube.com', async ({ page }) => {
+		await requireYouTubeSignIn(page, 'https://www.youtube-nocookie.com');
+		await open(page, 'https://www.youtube.com/watch?v=jNQXAC9IVRw');
+		await waitForController(page);
+		await expectLoaded(page, 'jNQXAC9IVRw');
+
+		await startMuted(page);
+
+		await expectEvent(page, 'play', 30_000);
+		expect(await eventTypes(page)).toContain('error');
+		await expect(
+			page.locator('iframe[src^="https://www.youtube.com/embed"]'),
+		).toHaveCount(1);
+		await expect
+			.poll(() => currentTime(page), { timeout: 30_000 })
+			.toBeGreaterThan(1);
+	});
+
+	test('gives up when youtube.com asks as well', async ({ page }) => {
+		await requireYouTubeSignIn(page, 'https://www.youtube-nocookie.com');
+		await requireYouTubeSignIn(page, 'https://www.youtube.com');
+		await open(page, 'https://www.youtube.com/watch?v=jNQXAC9IVRw');
+		await waitForController(page);
+		await expectLoaded(page, 'jNQXAC9IVRw');
+
+		await startMuted(page);
+
+		await expectEvent(page, 'playbackfailed', 30_000);
+		expect(await eventTypes(page)).not.toContain('play');
+	});
 });
 
 // Vimeo attaches and reports metadata reliably, but playback in headless

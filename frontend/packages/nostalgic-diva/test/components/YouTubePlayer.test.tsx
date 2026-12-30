@@ -371,7 +371,40 @@ describe('failure', () => {
 		expect(latest().playVideo).toHaveBeenCalledTimes(1);
 	});
 
-	it.each([2, 100, 101, 150, 153])(
+	// YouTube reports 150 when it asks to sign in.
+	it.each([5, 101, 150])(
+		'should recover immediately from error %i',
+		async (code) => {
+			await start();
+			await play();
+			await latest().emit('onError', code);
+			expect(hosts()).toEqual([nocookie, nocookie]);
+
+			await cue();
+			await latest().emit('onError', code);
+			expect(hosts()).toEqual([nocookie, nocookie, cookie]);
+
+			await cue();
+			expect(latest().playVideo).toHaveBeenCalledTimes(1);
+			await latest().emit('onError', code);
+			expect(FakePlayer.instances).toHaveLength(3);
+			expect(options.onPlaybackFailed).toHaveBeenCalledTimes(1);
+		},
+	);
+
+	it('should report the video as loaded after recovering from an error while loading', async () => {
+		result = await render(<App />);
+		await latest().emit('onReady');
+		await latest().emit('onError', 150);
+		expect(hosts()).toEqual([nocookie, nocookie]);
+		expect(options.onLoaded).not.toHaveBeenCalled();
+
+		await cue();
+		expect(options.onLoaded).toHaveBeenCalledTimes(1);
+		expect(latest().playVideo).not.toHaveBeenCalled();
+	});
+
+	it.each([2, 100, 153])(
 		'should not replace the player on error %i',
 		async (code) => {
 			await start();
@@ -381,6 +414,7 @@ describe('failure', () => {
 
 			expect(FakePlayer.instances).toHaveLength(1);
 			expect(options.onError).toHaveBeenCalledWith(code);
+			expect(options.onPlaybackFailed).toHaveBeenCalledTimes(1);
 		},
 	);
 

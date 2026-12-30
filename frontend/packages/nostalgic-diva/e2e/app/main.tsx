@@ -33,6 +33,7 @@ const options: PlayerOptions = {
 	onPause: () => push({ type: 'pause' }),
 	onEnded: () => push({ type: 'ended' }),
 	onTimeUpdate: (detail) => push({ type: 'timeupdate', detail }),
+	onPlaybackFailed: () => push({ type: 'playbackfailed' }),
 };
 
 window.harness = {

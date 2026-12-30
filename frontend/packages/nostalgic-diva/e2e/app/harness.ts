@@ -1,7 +1,14 @@
 import type { useNostalgicDiva } from '@/components/NostalgicDivaProvider';
 
 export interface HarnessEvent {
-	type: 'error' | 'loaded' | 'play' | 'pause' | 'ended' | 'timeupdate';
+	type:
+		| 'error'
+		| 'loaded'
+		| 'play'
+		| 'pause'
+		| 'ended'
+		| 'timeupdate'
+		| 'playbackfailed';
 	detail?: unknown;
 }
 

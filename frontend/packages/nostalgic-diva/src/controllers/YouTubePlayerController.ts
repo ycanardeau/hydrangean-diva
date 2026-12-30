@@ -31,8 +31,11 @@ export const idleTimeout = 30 * 60_000;
 export const stableTimeout = 10_000;
 
 // Errors about the video or the page itself, which a new player cannot fix.
+// 101 and 150 are documented as "embedding is not allowed", but YouTube also
+// reports 150 when it asks to sign in or to try again later, so they are not
+// included here.
 // https://developers.google.com/youtube/iframe_api_reference#onError
-const permanentErrors: readonly unknown[] = [2, 100, 101, 150, 153];
+const permanentErrors: readonly unknown[] = [2, 100, 153];
 
 // What a replacement player needs to carry on from where the old one stopped.
 export interface YouTubeResumeState {
@@ -67,6 +70,8 @@ export class YouTubePlayerController extends PlayerControllerImpl<YT.Player> {
 	private ready = false;
 
 	private videoId = '';
+
+	private cued = false;
 
 	private position = 0;
 
@@ -191,7 +196,11 @@ export class YouTubePlayerController extends PlayerControllerImpl<YT.Player> {
 		this.failed = true;
 		this.playingSince = undefined;
 
-		if (!this.recovery.onFailure(this.createResumeState('play'))) {
+		// If the video failed while loading, then `onLoaded` is still due.
+		const mode =
+			this.pendingResumeState?.mode ?? (this.cued ? 'play' : 'load');
+
+		if (!this.recovery.onFailure(this.createResumeState(mode))) {
 			// Even if the player never became ready, let `play` and `loadVideo`
 			// reach this controller, so that they can replace the player.
 			this.resolveAttach?.();
@@ -256,6 +265,7 @@ export class YouTubePlayerController extends PlayerControllerImpl<YT.Player> {
 		const resumeState = this.pendingResumeState;
 		this.pendingResumeState = undefined;
 
+		this.cued = true;
 		this.idleSince = Date.now();
 		this.restoreSettings(resumeState?.settings);
 
@@ -329,6 +339,7 @@ export class YouTubePlayerController extends PlayerControllerImpl<YT.Player> {
 
 		if (permanentErrors.includes(error)) {
 			this.clearWatchdog();
+			this.options?.onPlaybackFailed?.();
 		} else {
 			this.handleFailure();
 		}
@@ -337,6 +348,7 @@ export class YouTubePlayerController extends PlayerControllerImpl<YT.Player> {
 	private cueVideo(id: string, seconds: number): void {
 		this.previousTime = undefined;
 		this.videoId = id;
+		this.cued = false;
 		this.position = seconds;
 
 		if (seconds > 0) {
