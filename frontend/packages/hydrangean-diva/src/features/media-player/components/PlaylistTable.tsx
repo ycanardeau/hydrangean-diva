@@ -1,3 +1,4 @@
+import { MenuPopover } from '@/features/media-player/components/MenuPopover';
 import { videoServiceIcons } from '@/features/media-player/helpers/videoServiceIcons';
 import type { IPlaylistItemStore } from '@/features/media-player/interfaces/IPlaylistItemStore';
 import type { IPlaylistStore } from '@/features/media-player/interfaces/IPlaylistStore';
@@ -14,7 +15,6 @@ import {
 	EuiHideFor,
 	EuiIcon,
 	EuiLink,
-	EuiPopover,
 	EuiTable,
 	EuiTableHeader,
 	EuiTableHeaderCell,
@@ -210,7 +210,8 @@ const PlaylistTableRowPopover = memo(
 		const closePopover = useCallback(() => setIsOpen(false), []);
 
 		return (
-			<EuiPopover
+			<MenuPopover
+				title="More options" /* LOC */
 				button={
 					<EuiButtonIcon
 						title="More options"
@@ -230,7 +231,7 @@ const PlaylistTableRowPopover = memo(
 					item={item}
 					closePopover={closePopover}
 				/>
-			</EuiPopover>
+			</MenuPopover>
 		);
 	},
 );

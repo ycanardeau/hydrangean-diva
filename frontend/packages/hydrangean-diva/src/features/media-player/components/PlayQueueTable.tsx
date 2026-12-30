@@ -1,3 +1,4 @@
+import { MenuPopover } from '@/features/media-player/components/MenuPopover';
 import { commandBarHeight } from '@/features/media-player/helpers/commandBarHeight';
 import { commandBarSpacerHeight } from '@/features/media-player/helpers/commandBarSpacerHeight';
 import { headerHeight } from '@/features/media-player/helpers/headerHeight';
@@ -18,7 +19,6 @@ import {
 	EuiHideFor,
 	EuiIcon,
 	EuiLink,
-	EuiPopover,
 	EuiTable,
 	EuiTableHeader,
 	EuiTableHeaderCell,
@@ -235,7 +235,8 @@ const PlayQueueTableRowPopover = memo(
 		const closePopover = useCallback(() => setIsOpen(false), []);
 
 		return (
-			<EuiPopover
+			<MenuPopover
+				title="More options" /* LOC */
 				button={
 					<EuiButtonIcon
 						title="More options"
@@ -255,7 +256,7 @@ const PlayQueueTableRowPopover = memo(
 					item={item}
 					closePopover={closePopover}
 				/>
-			</EuiPopover>
+			</MenuPopover>
 		);
 	},
 );

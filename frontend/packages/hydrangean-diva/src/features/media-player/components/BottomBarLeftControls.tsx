@@ -1,3 +1,4 @@
+import { MenuPopover } from '@/features/media-player/components/MenuPopover';
 import { useBottomBar } from '@/features/media-player/contexts/BottomBarContext';
 import { videoServiceIcons } from '@/features/media-player/helpers/videoServiceIcons';
 import type { IPlayQueueItemStore } from '@/features/media-player/interfaces/IPlayQueueItemStore';
@@ -9,7 +10,6 @@ import {
 	type EuiContextMenuPanelItemDescriptor,
 	EuiFlexGroup,
 	EuiIcon,
-	EuiPopover,
 } from '@elastic/eui';
 import { OpenRegular } from '@fluentui/react-icons';
 import { observer } from 'mobx-react-lite';
@@ -95,7 +95,8 @@ const PlayQueueItemPopover = memo(
 		const closePopover = useCallback(() => setIsOpen(false), []);
 
 		return (
-			<EuiPopover
+			<MenuPopover
+				title={item.title}
 				button={
 					<EuiButtonEmpty
 						iconType={videoServiceIcons.get(item.type)}
@@ -114,7 +115,7 @@ const PlayQueueItemPopover = memo(
 					item={item}
 					closePopover={closePopover}
 				/>
-			</EuiPopover>
+			</MenuPopover>
 		);
 	},
 );

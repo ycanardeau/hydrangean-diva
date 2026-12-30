@@ -1,4 +1,5 @@
 import { repeatIconTypes } from '@/features/media-player/components/BottomBarCenterControls';
+import { MenuPopover } from '@/features/media-player/components/MenuPopover';
 import { TimetableButton } from '@/features/media-player/components/TimetableButton';
 import { useBottomBar } from '@/features/media-player/contexts/BottomBarContext';
 import { RepeatMode } from '@/features/media-player/interfaces/RepeatMode';
@@ -310,7 +311,7 @@ const MoreOptionsContextMenu = observer(
 );
 
 interface MoreOptionsPopoverProps {
-	button?: NonNullable<ReactNode>;
+	button: NonNullable<ReactNode>;
 	isOpen: boolean;
 	closePopover: () => void;
 }
@@ -322,7 +323,8 @@ const MoreOptionsPopover = memo(
 		closePopover,
 	}: MoreOptionsPopoverProps): ReactElement => {
 		return (
-			<EuiPopover
+			<MenuPopover
+				title="More options" /* LOC */
 				button={button}
 				isOpen={isOpen}
 				closePopover={closePopover}
@@ -330,7 +332,7 @@ const MoreOptionsPopover = memo(
 				anchorPosition="upRight"
 			>
 				<MoreOptionsContextMenu closePopover={closePopover} />
-			</EuiPopover>
+			</MenuPopover>
 		);
 	},
 );
