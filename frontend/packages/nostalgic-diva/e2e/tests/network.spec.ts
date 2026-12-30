@@ -76,6 +76,55 @@ for (const [type, src, id] of playable) {
 	});
 }
 
+test('YouTube: replaces a player that has been idle', async ({ page }) => {
+	await open(page, 'https://www.youtube.com/watch?v=jNQXAC9IVRw');
+	await waitForController(page);
+	await expectLoaded(page, 'jNQXAC9IVRw');
+	await expectPlaybackControl(page);
+	const pausedAt = await currentTime(page);
+	await page.locator('iframe').evaluate((e) => (e.dataset.old = 'true'));
+	await clearEvents(page);
+
+	await page.evaluate(() => {
+		const now = Date.now;
+		Date.now = (): number => now() + 31 * 60_000;
+	});
+	await page.evaluate(() => window.harness.diva.play());
+
+	await expectEvent(page, 'play', 30_000);
+	await expect(page.locator('iframe')).toHaveCount(1);
+	await expect(page.locator('iframe[data-old]')).toHaveCount(0);
+	await expect(
+		page.locator('iframe[src*="youtube-nocookie.com"]'),
+	).toHaveCount(1);
+	expect(await currentTime(page)).toBeGreaterThan(pausedAt - 1);
+	expect(await page.evaluate(() => window.harness.diva.getMuted())).toBe(
+		true,
+	);
+});
+
+test('YouTube: falls back to youtube.com when playback never starts', async ({
+	page,
+}) => {
+	await open(page, 'https://www.youtube.com/watch?v=jNQXAC9IVRw');
+	await waitForController(page);
+	await expectLoaded(page, 'jNQXAC9IVRw');
+
+	// Make `play` do nothing on the privacy-enhanced host.
+	await page.route('https://www.youtube-nocookie.com/embed/**', (route) =>
+		route.fulfill({ contentType: 'text/html', body: '' }),
+	);
+	await page.locator('iframe').evaluate((e: HTMLIFrameElement) => {
+		e.src = 'about:blank';
+	});
+	await startMuted(page);
+
+	await expect(
+		page.locator('iframe[src^="https://www.youtube.com/embed"]'),
+	).toHaveCount(1, { timeout: 30_000 });
+	await expectEvent(page, 'play', 30_000);
+});
+
 // Vimeo attaches and reports metadata reliably, but playback in headless
 // Chromium is not: `play()` sometimes errors and sometimes never settles.
 test('Vimeo: loads and reports metadata', async ({ page }) => {

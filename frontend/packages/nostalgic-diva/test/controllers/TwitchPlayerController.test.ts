@@ -64,6 +64,7 @@ beforeEach(async () => {
 		onPause: vi.fn(),
 		onEnded: vi.fn(),
 		onTimeUpdate: vi.fn(),
+		onPlaybackFailed: vi.fn(),
 	};
 	controller = new TwitchPlayerController(
 		createTestLogger(),

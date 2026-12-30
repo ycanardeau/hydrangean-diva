@@ -1,5 +1,5 @@
 import { useNostalgicDiva } from '@/components/NostalgicDivaProvider';
-import type { PlayerProps } from '@/components/PlayerContainer';
+import type { PlayerProps, YouTubeHost } from '@/components/PlayerContainer';
 import { LogLevel } from '@/controllers/Logger';
 import type {
 	IPlayerController,
@@ -33,6 +33,9 @@ export interface NostalgicDivaProps {
 	src: string;
 	options?: PlayerOptions;
 	onControllerChange?: (value: IPlayerController) => void;
+	// Which host to embed YouTube videos from. Defaults to the privacy-enhanced
+	// one, falling back to `https://www.youtube.com` when it fails to play.
+	youTubeHost?: YouTubeHost;
 }
 
 function getTypeAndVideoId(
@@ -74,6 +77,7 @@ export const NostalgicDiva = memo(
 		src,
 		options,
 		onControllerChange,
+		youTubeHost,
 	}: NostalgicDivaProps): ReactElement => {
 		const diva = useNostalgicDiva();
 
@@ -116,6 +120,7 @@ export const NostalgicDiva = memo(
 					onControllerChange={handleControllerChange}
 					videoId={videoId}
 					options={options}
+					youTubeHost={youTubeHost}
 				/>
 			</Suspense>
 		);

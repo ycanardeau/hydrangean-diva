@@ -1,9 +1,11 @@
-import { LogLevel } from '@/controllers/Logger';
+import { type ILogger, LogLevel } from '@/controllers/Logger';
+import type { PlayerOptions } from '@/controllers/PlayerController';
 import { PlayerControllerImpl } from '@/controllers/PlayerControllerImpl';
 
 declare global {
 	interface Window {
-		onYouTubeIframeAPIReady(): void;
+		YT?: typeof YT;
+		onYouTubeIframeAPIReady?: () => void;
 	}
 }
 
@@ -16,11 +18,80 @@ enum PlayerState {
 	CUED = 5,
 }
 
+// The player is given this long to show any sign of life after `play`.
+export const startTimeout = 10_000;
+
+// Once it is buffering it may just be slow, or be showing an ad, so be patient.
+export const bufferingTimeout = 45_000;
+
+// A player that has been idle for this long tends to ask for a refresh.
+export const idleTimeout = 30 * 60_000;
+
+// Playback has to survive this long before earlier failures are forgotten.
+export const stableTimeout = 10_000;
+
+// Errors about the video or the page itself, which a new player cannot fix.
+// https://developers.google.com/youtube/iframe_api_reference#onError
+const permanentErrors: readonly unknown[] = [2, 100, 101, 150, 153];
+
+// What a replacement player needs to carry on from where the old one stopped.
+export interface YouTubeResumeState {
+	id: string;
+	seconds: number;
+	// - `load`: treat it as a newly loaded video and report `onLoaded`.
+	// - `play`: start playing.
+	// - `pause`: stay paused.
+	mode: 'load' | 'play' | 'pause';
+	settings:
+		{ volume: number; muted: boolean; playbackRate: number } | undefined;
+}
+
+export interface YouTubeRecovery {
+	resumeState: YouTubeResumeState | undefined;
+	// The player has been idle for too long and should be replaced.
+	onStale(state: YouTubeResumeState): void;
+	// The player failed to play. Returns whether it is going to be replaced.
+	onFailure(state: YouTubeResumeState): boolean;
+	// The player has been playing without a problem for a while.
+	onStable(): void;
+}
+
 // https://github.com/VocaDB/vocadb/blob/076dac9f0808aba5da7332209fdfd2ff4e12c235/VocaDbWeb/Scripts/ViewModels/PVs/PVPlayerYoutube.ts.
 export class YouTubePlayerController extends PlayerControllerImpl<YT.Player> {
 	private previousTime?: number;
 
 	private timeUpdateIntervalId?: number;
+
+	private watchdogTimeoutId?: number;
+
+	private ready = false;
+
+	private videoId = '';
+
+	private position = 0;
+
+	private playing = false;
+
+	private playingSince?: number;
+
+	private idleSince?: number = Date.now();
+
+	private failed = false;
+
+	private pendingResumeState?: YouTubeResumeState;
+
+	private resolveAttach?: () => void;
+
+	constructor(
+		logger: ILogger,
+		player: YT.Player,
+		options: PlayerOptions | undefined,
+		private readonly recovery?: YouTubeRecovery,
+	) {
+		super(logger, player, options);
+
+		this.pendingResumeState = recovery?.resumeState;
+	}
 
 	private clearTimeUpdateInterval(): void {
 		this.logger.log(
@@ -36,6 +107,7 @@ export class YouTubePlayerController extends PlayerControllerImpl<YT.Player> {
 
 	private invokeTimeUpdate(player: YT.Player): void {
 		const currentTime = player.getCurrentTime();
+		this.position = currentTime;
 		if (currentTime === this.previousTime) return;
 
 		const duration = player.getDuration();
@@ -48,15 +120,25 @@ export class YouTubePlayerController extends PlayerControllerImpl<YT.Player> {
 		this.previousTime = currentTime;
 	}
 
+	private checkStable(): void {
+		if (
+			this.playingSince !== undefined &&
+			Date.now() - this.playingSince >= stableTimeout
+		) {
+			this.playingSince = undefined;
+			this.recovery?.onStable();
+		}
+	}
+
 	private setTimeUpdateInterval(): void {
 		this.logger.log(LogLevel.Debug, 'setTimeUpdateInterval');
 
 		this.clearTimeUpdateInterval();
 
-		this.timeUpdateIntervalId = window.setInterval(
-			() => this.invokeTimeUpdate(this.player),
-			250,
-		);
+		this.timeUpdateIntervalId = window.setInterval(() => {
+			this.invokeTimeUpdate(this.player);
+			this.checkStable();
+		}, 250);
 
 		this.logger.log(
 			LogLevel.Debug,
@@ -67,63 +149,261 @@ export class YouTubePlayerController extends PlayerControllerImpl<YT.Player> {
 		this.invokeTimeUpdate(this.player);
 	}
 
+	private clearWatchdog(): void {
+		window.clearTimeout(this.watchdogTimeoutId);
+
+		this.watchdogTimeoutId = undefined;
+	}
+
+	private getSettings(): YouTubeResumeState['settings'] {
+		// The API adds these methods only once the player is ready.
+		if (!this.ready) {
+			return this.pendingResumeState?.settings;
+		}
+
+		return {
+			volume: this.player.getVolume(),
+			muted: this.player.isMuted(),
+			playbackRate: this.player.getPlaybackRate(),
+		};
+	}
+
+	createResumeState(
+		mode: YouTubeResumeState['mode'] = this.playing ? 'play' : 'pause',
+	): YouTubeResumeState {
+		return {
+			id: this.videoId,
+			seconds: this.position,
+			mode: mode,
+			settings: this.getSettings(),
+		};
+	}
+
+	private handleFailure(): void {
+		this.clearWatchdog();
+
+		if (this.recovery === undefined || this.failed) {
+			return;
+		}
+
+		this.logger.log(LogLevel.Warning, 'YouTube player failed to play');
+
+		this.failed = true;
+		this.playingSince = undefined;
+
+		if (!this.recovery.onFailure(this.createResumeState('play'))) {
+			// Even if the player never became ready, let `play` and `loadVideo`
+			// reach this controller, so that they can replace the player.
+			this.resolveAttach?.();
+			this.options?.onPlaybackFailed?.();
+		}
+	}
+
+	private setWatchdog(timeout: number): void {
+		this.clearWatchdog();
+
+		if (this.recovery === undefined) {
+			return;
+		}
+
+		this.watchdogTimeoutId = window.setTimeout(() => {
+			// A new player would not help until the network is back.
+			if (!navigator.onLine) {
+				this.setWatchdog(timeout);
+				return;
+			}
+
+			this.handleFailure();
+		}, timeout);
+	}
+
+	private isStale(): boolean {
+		return (
+			this.failed ||
+			(this.idleSince !== undefined &&
+				Date.now() - this.idleSince >= idleTimeout)
+		);
+	}
+
+	async play(): Promise<void> {
+		if (this.recovery !== undefined && this.isStale()) {
+			this.logger.log(LogLevel.Debug, 'YouTube player is stale');
+
+			this.recovery.onStale(this.createResumeState('play'));
+			return;
+		}
+
+		this.setWatchdog(startTimeout);
+		this.player.playVideo();
+	}
+
+	private restoreSettings(settings: YouTubeResumeState['settings']): void {
+		if (settings === undefined) {
+			return;
+		}
+
+		this.player.setVolume(settings.volume);
+		this.player.setPlaybackRate(settings.playbackRate);
+
+		if (settings.muted) {
+			this.player.mute();
+		} else {
+			this.player.unMute();
+		}
+	}
+
+	private handleCued(): void {
+		const resumeState = this.pendingResumeState;
+		this.pendingResumeState = undefined;
+
+		this.idleSince = Date.now();
+		this.restoreSettings(resumeState?.settings);
+
+		switch (resumeState?.mode) {
+			case 'play':
+				void this.play();
+				break;
+
+			case 'pause':
+				this.clearWatchdog();
+				break;
+
+			default:
+				this.options?.onLoaded?.({ id: this.videoId });
+				break;
+		}
+	}
+
+	private handlePlaying(): void {
+		this.clearWatchdog();
+
+		this.playing = true;
+		this.playingSince ??= Date.now();
+		this.idleSince = undefined;
+		this.failed = false;
+
+		this.options?.onPlay?.();
+		this.setTimeUpdateInterval();
+	}
+
+	private handleStopped(): void {
+		this.clearWatchdog();
+		this.clearTimeUpdateInterval();
+
+		this.playing = false;
+		this.playingSince = undefined;
+		this.idleSince = Date.now();
+	}
+
+	private handleStateChange(state: number): void {
+		this.logger.log(LogLevel.Debug, `state changed: ${PlayerState[state]}`);
+
+		switch (state) {
+			case YT.PlayerState.CUED:
+				this.handleCued();
+				break;
+
+			case YT.PlayerState.PLAYING:
+				this.handlePlaying();
+				break;
+
+			case YT.PlayerState.BUFFERING:
+				this.setWatchdog(bufferingTimeout);
+				break;
+
+			case YT.PlayerState.PAUSED:
+				this.options?.onPause?.();
+				this.handleStopped();
+				break;
+
+			case YT.PlayerState.ENDED:
+				this.position = 0;
+				this.options?.onEnded?.();
+				this.handleStopped();
+				break;
+		}
+	}
+
+	private handleError(error: unknown): void {
+		this.options?.onError?.(error);
+
+		if (permanentErrors.includes(error)) {
+			this.clearWatchdog();
+		} else {
+			this.handleFailure();
+		}
+	}
+
+	private cueVideo(id: string, seconds: number): void {
+		this.previousTime = undefined;
+		this.videoId = id;
+		this.position = seconds;
+
+		if (seconds > 0) {
+			this.player.cueVideoById(id, seconds);
+		} else {
+			this.player.cueVideoById(id);
+		}
+	}
+
 	attach(id: string): Promise<void> {
+		const resumeState = this.pendingResumeState;
+
+		this.videoId = resumeState?.id ?? id;
+		this.position = resumeState?.seconds ?? 0;
+
+		if (resumeState?.mode === 'play') {
+			// The replacement might not even become ready.
+			this.setWatchdog(startTimeout);
+		}
+
 		return new Promise((resolve, _reject /* TODO: reject */) => {
-			this.player.addEventListener('onReady', async () => {
+			this.resolveAttach = resolve;
+
+			this.player.addEventListener('onReady', () => {
+				this.ready = true;
+
 				this.player.addEventListener('onError', (event) =>
-					this.options?.onError?.(event.data),
+					this.handleError(event.data),
 				);
-				this.player.addEventListener(
-					'onStateChange',
-					(event: YT.EventArgs): void => {
-						this.logger.log(
-							LogLevel.Debug,
-							`state changed: ${PlayerState[event.data]}`,
-						);
-
-						switch (event.data) {
-							case YT.PlayerState.CUED:
-								this.options?.onLoaded?.({ id: id });
-								break;
-
-							case YT.PlayerState.PLAYING:
-								this.options?.onPlay?.();
-								this.setTimeUpdateInterval();
-								break;
-
-							case YT.PlayerState.PAUSED:
-								this.options?.onPause?.();
-								this.clearTimeUpdateInterval();
-								break;
-
-							case YT.PlayerState.ENDED:
-								this.options?.onEnded?.();
-								this.clearTimeUpdateInterval();
-								break;
-						}
-					},
+				// The browser wants a click on the player, so it isn't broken.
+				this.player.addEventListener('onAutoplayBlocked', () =>
+					this.clearWatchdog(),
+				);
+				this.player.addEventListener('onStateChange', (event) =>
+					this.handleStateChange(event.data),
 				);
 
-				await this.loadVideo(id);
+				this.cueVideo(this.videoId, this.position);
 				resolve();
 			});
 		});
 	}
 
 	async detach(): Promise<void> {
+		this.clearWatchdog();
 		this.clearTimeUpdateInterval();
 	}
 
 	async loadVideo(id: string): Promise<void> {
-		this.previousTime = undefined;
-		this.player.cueVideoById(id);
-	}
+		this.clearWatchdog();
 
-	async play(): Promise<void> {
-		this.player.playVideo();
+		if (this.recovery !== undefined && this.isStale()) {
+			this.recovery.onStale({
+				id: id,
+				seconds: 0,
+				mode: 'load',
+				settings: this.getSettings(),
+			});
+			return;
+		}
+
+		this.pendingResumeState = undefined;
+		this.cueVideo(id, 0);
 	}
 
 	async pause(): Promise<void> {
+		this.clearWatchdog();
 		this.player.pauseVideo();
 	}
 
@@ -131,6 +411,9 @@ export class YouTubePlayerController extends PlayerControllerImpl<YT.Player> {
 		this.player.seekTo(seconds);
 
 		this.invokeTimeUpdate(this.player);
+
+		// The player might not have caught up with the seek yet.
+		this.position = seconds;
 	}
 
 	async setVolume(volume: number): Promise<void> {

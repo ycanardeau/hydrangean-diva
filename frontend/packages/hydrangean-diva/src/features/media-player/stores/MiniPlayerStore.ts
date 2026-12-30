@@ -5,22 +5,28 @@ import type { IPlayQueueStore } from '@/features/media-player/interfaces/IPlayQu
 import type { IPlayerStore } from '@/features/media-player/interfaces/IPlayerStore';
 import { RepeatMode } from '@/features/media-player/interfaces/RepeatMode';
 import type { IPlayerController, TimeEvent } from '@aigamo/nostalgic-diva';
-import { actionBound, computed, makeObservable } from 'mobx';
+import { actionBound, computed, makeObservable, observable } from 'mobx';
 
 export class MiniPlayerStore implements IMiniPlayerStore {
+	private failedItem?: IPlayQueueItemStore;
+
 	constructor(
 		private readonly player: IPlayerStore,
 		private readonly playQueue: IPlayQueueStore,
 		private readonly bottomBar: IBottomBarStore,
 	) {
-		makeObservable(this, {
+		makeObservable<this, 'failedItem'>(this, {
+			failedItem: observable,
 			interacted: computed,
 			controller: computed,
 			currentItem: computed,
+			playbackFailed: computed,
+			retry: actionBound,
 			onLoaded: actionBound,
 			onPlay: actionBound,
 			onPause: actionBound,
 			onEnded: actionBound,
+			onPlaybackFailed: actionBound,
 			onTimeUpdate: actionBound,
 			onControllerChange: actionBound,
 		});
@@ -38,6 +44,19 @@ export class MiniPlayerStore implements IMiniPlayerStore {
 		return this.playQueue.currentItem;
 	}
 
+	get playbackFailed(): boolean {
+		return (
+			this.failedItem !== undefined &&
+			this.failedItem === this.currentItem
+		);
+	}
+
+	async retry(): Promise<void> {
+		this.failedItem = undefined;
+
+		await this.controller.play();
+	}
+
 	async onLoaded(): Promise<void> {
 		if (!this.interacted) {
 			return;
@@ -47,6 +66,8 @@ export class MiniPlayerStore implements IMiniPlayerStore {
 	}
 
 	onPlay(): void {
+		this.failedItem = undefined;
+
 		this.player.onPlay();
 	}
 
@@ -81,6 +102,12 @@ export class MiniPlayerStore implements IMiniPlayerStore {
 				}
 				break;
 		}
+	}
+
+	onPlaybackFailed(): void {
+		this.failedItem = this.currentItem;
+
+		this.player.onPlaybackFailed();
 	}
 
 	onTimeUpdate(event: TimeEvent): void {

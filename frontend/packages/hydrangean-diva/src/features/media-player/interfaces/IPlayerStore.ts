@@ -11,5 +11,6 @@ export interface IPlayerStore {
 	onPlay(): void;
 	onPause(): void;
 	onEnded(): void;
+	onPlaybackFailed(): void;
 	onTimeUpdate({ percent, seconds }: TimeEvent): void;
 }

@@ -10,6 +10,7 @@ import {
 	EuiModalFooter,
 	EuiModalHeader,
 	EuiModalHeaderTitle,
+	EuiSwitch,
 	useGeneratedHtmlId,
 } from '@elastic/eui';
 import EasyModal, { type InnerModalProps } from 'ez-modal-react';
@@ -17,10 +18,13 @@ import { type ReactElement, useState } from 'react';
 
 export interface SettingsModalResult {
 	youTubeApiKey: string;
+	youTubeCookiesEnabled: boolean;
 }
 
 type SettingsModalProps = InnerModalProps<SettingsModalResult> & {
 	youTubeApiKey: string;
+	// Omit this if the host app lets the user change it elsewhere.
+	youTubeCookiesEnabled?: boolean;
 };
 
 export const SettingsModal = EasyModal.create(
@@ -28,11 +32,16 @@ export const SettingsModal = EasyModal.create(
 		remove,
 		resolve,
 		youTubeApiKey: initialYouTubeApiKey,
+		youTubeCookiesEnabled: initialYouTubeCookiesEnabled,
 	}: SettingsModalProps): ReactElement => {
 		const modalFormId = useGeneratedHtmlId({ prefix: 'modalForm' });
 
 		const [youTubeApiKey, setYouTubeApiKey] =
 			useState(initialYouTubeApiKey);
+
+		const [youTubeCookiesEnabled, setYouTubeCookiesEnabled] = useState(
+			initialYouTubeCookiesEnabled ?? false,
+		);
 
 		return (
 			<EuiModal onClose={remove} initialFocus="[name=youTubeApiKey]">
@@ -49,7 +58,10 @@ export const SettingsModal = EasyModal.create(
 						onSubmit={(e): void => {
 							e.preventDefault();
 
-							resolve({ youTubeApiKey: youTubeApiKey.trim() });
+							resolve({
+								youTubeApiKey: youTubeApiKey.trim(),
+								youTubeCookiesEnabled: youTubeCookiesEnabled,
+							});
 							remove();
 						}}
 					>
@@ -80,6 +92,34 @@ export const SettingsModal = EasyModal.create(
 								}
 							/>
 						</EuiFormRow>
+
+						{initialYouTubeCookiesEnabled !== undefined && (
+							<EuiFormRow
+								label="YouTube cookies" /* LOC */
+								helpText={
+									<>
+										Lets YouTube recognize your account, so
+										what you play may affect your
+										recommendations and ads. When this is
+										off, youtube.com is used only after a
+										video fails to play without cookies, and
+										then until the player is closed.
+										{/* LOC */}
+									</>
+								}
+							>
+								<EuiSwitch
+									name="youTubeCookiesEnabled"
+									label="Always play from youtube.com" /* LOC */
+									checked={youTubeCookiesEnabled}
+									onChange={(e): void =>
+										setYouTubeCookiesEnabled(
+											e.target.checked,
+										)
+									}
+								/>
+							</EuiFormRow>
+						)}
 					</EuiForm>
 				</EuiModalBody>
 

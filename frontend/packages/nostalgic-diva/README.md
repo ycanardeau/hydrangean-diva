@@ -139,6 +139,13 @@ await diva.setCurrentTime(seconds);
 | `onPause(): void`                      | Fired when the video is paused.                        |
 | `onEnded(): void`                      | Fired when playback reaches the end of a video.        |
 | `onTimeUpdate(event: TimeEvent): void` | Fired when the playback position of the video changes. |
+| `onPlaybackFailed(): void`             | Fired when a YouTube video cannot be recovered.        |
+
+## YouTube recovery
+
+YouTube videos are embedded from `https://www.youtube-nocookie.com` by default. A player that has been idle for 30 minutes is replaced on the next `play` or `loadVideo`. When a video fails to start, the player is replaced once, then once more using `https://www.youtube.com`, and finally `onPlaybackFailed` is fired. The fallback host is kept until the player is unmounted.
+
+To always use `https://www.youtube.com`, pass `youTubeHost="https://www.youtube.com"` to `NostalgicDiva`.
 
 ## Lifecycle
 

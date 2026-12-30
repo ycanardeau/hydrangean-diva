@@ -27,6 +27,7 @@ export class PlayerStore implements IPlayerStore {
 			onPlay: actionBound,
 			onPause: actionBound,
 			onEnded: actionBound,
+			onPlaybackFailed: actionBound,
 			onTimeUpdate: actionBound,
 		});
 	}
@@ -56,6 +57,10 @@ export class PlayerStore implements IPlayerStore {
 	}
 
 	onEnded(): void {
+		this.playing = false;
+	}
+
+	onPlaybackFailed(): void {
 		this.playing = false;
 	}
 

@@ -49,8 +49,10 @@ const SettingsButton = (): ReactElement => {
 	const handleClick = async (): Promise<void> => {
 		const result = await EasyModal.show(SettingsModal, {
 			youTubeApiKey: settings.youTubeApiKey,
+			youTubeCookiesEnabled: settings.youTubeCookiesEnabled,
 		});
 		settings.setYouTubeApiKey(result.youTubeApiKey);
+		settings.setYouTubeCookiesEnabled(result.youTubeCookiesEnabled);
 	};
 
 	return (

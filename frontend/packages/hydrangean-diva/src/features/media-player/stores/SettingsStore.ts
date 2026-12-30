@@ -12,6 +12,7 @@ import {
 
 interface SettingsLocalStorageState {
 	youTubeApiKey?: string;
+	youTubeCookiesEnabled?: boolean;
 }
 
 export const SettingsLocalStorageStateSchema: JSONSchemaType<SettingsLocalStorageState> =
@@ -20,6 +21,10 @@ export const SettingsLocalStorageStateSchema: JSONSchemaType<SettingsLocalStorag
 		properties: {
 			youTubeApiKey: {
 				type: 'string',
+				nullable: true,
+			},
+			youTubeCookiesEnabled: {
+				type: 'boolean',
 				nullable: true,
 			},
 		},
@@ -35,10 +40,14 @@ class SettingsLocalStorageStateStore implements IStateStore<SettingsLocalStorage
 	get state(): SettingsLocalStorageState {
 		return {
 			youTubeApiKey: this.settings.youTubeApiKey || undefined,
+			youTubeCookiesEnabled:
+				this.settings.youTubeCookiesEnabled || undefined,
 		};
 	}
 	set state(value: SettingsLocalStorageState) {
 		this.settings.youTubeApiKey = value.youTubeApiKey ?? '';
+		this.settings.youTubeCookiesEnabled =
+			value.youTubeCookiesEnabled ?? false;
 	}
 
 	validateState(state: unknown): state is SettingsLocalStorageState {
@@ -52,12 +61,17 @@ class SettingsLocalStorageStateStore implements IStateStore<SettingsLocalStorage
 export class SettingsStore implements ISettingsStore {
 	readonly localStorageState: SettingsLocalStorageStateStore;
 	youTubeApiKey = '';
+	// Whether to embed YouTube videos from youtube.com from the beginning,
+	// rather than only when youtube-nocookie.com fails to play them.
+	youTubeCookiesEnabled = false;
 
 	constructor() {
 		makeObservable(this, {
 			youTubeApiKey: observable,
+			youTubeCookiesEnabled: observable,
 			hasYouTubeApiKey: computed,
 			setYouTubeApiKey: actionBound,
+			setYouTubeCookiesEnabled: actionBound,
 		});
 
 		this.localStorageState = new SettingsLocalStorageStateStore(this);
@@ -69,5 +83,9 @@ export class SettingsStore implements ISettingsStore {
 
 	setYouTubeApiKey(value: string): void {
 		this.youTubeApiKey = value.trim();
+	}
+
+	setYouTubeCookiesEnabled(value: boolean): void {
+		this.youTubeCookiesEnabled = value;
 	}
 }
