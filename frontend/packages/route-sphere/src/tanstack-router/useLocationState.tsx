@@ -3,17 +3,34 @@ import type { IStateCodec } from '@/components/IStateCodec';
 import type { IStateHandlerOptions } from '@/components/IStateHandlerOptions';
 import { useStateHandler } from '@/components/useStateHandler';
 import type { IStateStore } from '@/stores/IStateStore';
-import { useLocation, useNavigate } from '@tanstack/react-router';
-import { type ParsedQs, parse } from 'qs';
+import { useLocation, useMatch, useNavigate } from '@tanstack/react-router';
+import { parse } from 'qs';
 import { useCallback, useMemo } from 'react';
 
-const useLocationStateDeserializer = (): (() => ParsedQs) => {
-	const location = useLocation();
+const trimTrailingSlashes = (pathname: string): string =>
+	pathname.replace(/\/+$/, '') || '/';
 
-	// Pass `location` as deps instead of `location.search`.
+// TanStack Router moves the location to the next URL as soon as a navigation
+// starts, but keeps rendering the current route until the next one is ready.
+// Reading the location in that window would hand a page that is about to
+// unmount the next page's (empty) search params, so it would reset its filters
+// and briefly show unfiltered results. Only read locations that belong to the
+// route this component is rendered in.
+const useLocationStateDeserializer = (): (() => unknown) => {
+	const location = useLocation();
+	const matchPathname = useMatch({
+		strict: false,
+		select: (match) => match.pathname,
+	});
+
+	// Pass `location` as deps instead of `location.searchStr`.
 	return useCallback(
-		(): ParsedQs => parse(location.searchStr.slice(1)),
-		[location],
+		(): unknown =>
+			trimTrailingSlashes(location.pathname) ===
+			trimTrailingSlashes(matchPathname)
+				? parse(location.searchStr.slice(1))
+				: undefined,
+		[location, matchPathname],
 	);
 };
 
@@ -41,7 +58,6 @@ const useLocationStateCodec = <TState,>(): IStateCodec<TState> => {
 	return codec;
 };
 
-/** Updates a store that implements the {@link LocationStateStore} interface when a route changes, and vice versa. */
 const useLocationStateHandler = <TState,>(
 	validator: (state: unknown) => state is TState,
 	accessor: IStateAccessor<TState>,
@@ -80,9 +96,17 @@ const useLocationStateAccessor = <TState,>(
 	return accessor;
 };
 
-/** Updates a store that implements the {@link LocationStateStore} interface when a route changes, and vice versa. */
+/**
+ * Keeps a store in sync with the search params of the current route, but
+ * ignores the location while a navigation to another route is in progress.
+ */
 export const useLocationState = <TState,>(store: IStateStore<TState>): void => {
 	const accessor = useLocationStateAccessor(store);
+	const validateState = useCallback(
+		(state: unknown): state is TState =>
+			state !== undefined && store.validateState(state),
+		[store],
+	);
 	const options = useMemo(
 		() => ({
 			onStateRestore: store.onStateRestore,
@@ -91,5 +115,5 @@ export const useLocationState = <TState,>(store: IStateStore<TState>): void => {
 		}),
 		[store],
 	);
-	useLocationStateHandler(store.validateState, accessor, options);
+	useLocationStateHandler(validateState, accessor, options);
 };
