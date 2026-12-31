@@ -29,7 +29,7 @@ export const PlayQueueSection = observer(
 					size="l"
 					style={{
 						position: 'sticky',
-						top: headerHeight + commandBarHeight,
+						top: `calc(${headerHeight + commandBarHeight}px + var(--dockedPlayerHeight, 0px))`,
 						zIndex: 998,
 						background: euiTheme.colors.backgroundBasePlain,
 					}}

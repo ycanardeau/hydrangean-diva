@@ -3,6 +3,7 @@ import { commandBarHeight } from '@/features/media-player/helpers/commandBarHeig
 import { commandBarSpacerHeight } from '@/features/media-player/helpers/commandBarSpacerHeight';
 import { headerHeight } from '@/features/media-player/helpers/headerHeight';
 import { videoServiceIcons } from '@/features/media-player/helpers/videoServiceIcons';
+import { useDockedPlayerPlacement } from '@/features/media-player/hooks/useDockedPlayerPlacement';
 import type { IPlayQueueItemStore } from '@/features/media-player/interfaces/IPlayQueueItemStore';
 import type { IPlayQueueStore } from '@/features/media-player/interfaces/IPlayQueueStore';
 import { useNostalgicDiva } from '@aigamo/nostalgic-diva';
@@ -84,10 +85,11 @@ const PlayQueueTableHeader = observer(
 				<EuiTableHeader
 					style={{
 						position: 'sticky',
-						top:
+						top: `calc(${
 							headerHeight +
 							commandBarHeight +
-							commandBarSpacerHeight,
+							commandBarSpacerHeight
+						}px + var(--dockedPlayerHeight, 0px))`,
 						zIndex: 998,
 						background: euiTheme.colors.backgroundBasePlain,
 					}}
@@ -124,6 +126,12 @@ const PlayQueueTableRowContextMenu = observer(
 		item,
 		closePopover,
 	}: PlayQueueTableRowContextMenuProps): ReactElement => {
+		// Has what the row has no room for.
+		const isCompact = useDockedPlayerPlacement() === 'beside';
+		const compactItemClassName = isCompact
+			? undefined
+			: 'eui-showFor--xs--flex';
+
 		const createItem = useCallback(
 			({
 				name,
@@ -160,7 +168,7 @@ const PlayQueueTableRowContextMenu = observer(
 							name: 'Play' /* LOC */,
 							icon: <EuiIcon type={PlayRegular} />,
 							onClick: item.play,
-							className: 'eui-showFor--xs--flex',
+							className: compactItemClassName,
 						}),
 						createItem({
 							name: 'Play first' /* LOC */,
@@ -199,7 +207,7 @@ const PlayQueueTableRowContextMenu = observer(
 							name: 'Remove' /* LOC */,
 							icon: <EuiIcon type={DismissRegular} />,
 							onClick: item.remove,
-							className: 'eui-showFor--xs--flex',
+							className: compactItemClassName,
 						}),
 						createItem({
 							name: 'Remove to the top' /* LOC */,
@@ -216,7 +224,7 @@ const PlayQueueTableRowContextMenu = observer(
 					],
 				},
 			],
-			[createItem, item],
+			[createItem, item, compactItemClassName],
 		);
 
 		return <EuiContextMenu initialPanelId={0} panels={panels} />;
@@ -268,10 +276,12 @@ interface PlayQueueTableRowActionsCellProps {
 const PlayQueueTableRowActionsCell = observer(
 	({ item }: PlayQueueTableRowActionsCellProps): ReactElement => {
 		const diva = useNostalgicDiva();
+		// The video beside the page leaves no room for the buttons.
+		const isCompact = useDockedPlayerPlacement() === 'beside';
 
 		return (
 			<EuiTableRowCell textOnly={false} hasActions align="right">
-				<EuiHideFor sizes={['xs']}>
+				<EuiHideFor sizes={isCompact ? 'all' : ['xs']}>
 					<EuiButton
 						iconType={PlayRegular}
 						size="s"
@@ -323,7 +333,15 @@ const PlayQueueTableRow = observer(
 		}, [isCurrent]);
 
 		return (
-			<EuiTableRow isSelected={item.isCurrent} hasSelection hasActions>
+			<EuiTableRow
+				isSelected={item.isCurrent}
+				hasSelection
+				hasActions
+				style={{
+					// Centers the row in what the docked video leaves.
+					scrollMarginBlockStart: 'var(--dockedPlayerHeight, 0px)',
+				}}
+			>
 				<EuiTableRowCellCheckbox>
 					<EuiCheckbox
 						id={item.id.toString() /* TODO */}

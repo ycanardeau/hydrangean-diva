@@ -190,6 +190,8 @@ export class BottomBarStore implements IBottomBarStore {
 	}
 
 	play(): Promise<void> {
+		this.player.setIsVideoHidden(false);
+
 		return this.controller.play();
 	}
 

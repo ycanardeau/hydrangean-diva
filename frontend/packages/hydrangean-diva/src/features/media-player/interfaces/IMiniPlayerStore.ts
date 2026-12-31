@@ -4,6 +4,9 @@ import type { IPlayerController, TimeEvent } from '@aigamo/nostalgic-diva';
 export interface IMiniPlayerStore {
 	readonly controller: IPlayerController;
 	readonly currentItem: IPlayQueueItemStore | undefined;
+	/** Pauses the video too, as it must not play out of sight. */
+	hideVideo(): Promise<void>;
+	showVideo(): Promise<void>;
 	onLoaded(): Promise<void>;
 	onPlay(): void;
 	onPause(): void;

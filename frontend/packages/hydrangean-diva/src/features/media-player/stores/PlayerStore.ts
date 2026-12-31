@@ -12,6 +12,7 @@ export class PlayerStore implements IPlayerStore {
 	percent = 0;
 	seeking = false;
 	seconds = 0;
+	isVideoHidden = false;
 
 	constructor() {
 		makeObservable(this, {
@@ -20,9 +21,11 @@ export class PlayerStore implements IPlayerStore {
 			percent: observable,
 			seeking: observable,
 			seconds: observable,
+			isVideoHidden: observable,
 			setPlaying: actionBound,
 			setPercent: actionBound,
 			setSeeking: actionBound,
+			setIsVideoHidden: actionBound,
 			onControllerChange: actionBound,
 			onPlay: actionBound,
 			onPause: actionBound,
@@ -43,12 +46,17 @@ export class PlayerStore implements IPlayerStore {
 		this.seeking = value;
 	}
 
+	setIsVideoHidden(value: boolean): void {
+		this.isVideoHidden = value;
+	}
+
 	onControllerChange(value: IPlayerController): void {
 		this.controller = value;
 	}
 
 	onPlay(): void {
 		this.playing = true;
+		this.isVideoHidden = false;
 	}
 
 	onPause(): void {

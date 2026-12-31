@@ -1,6 +1,7 @@
 import { AddVideoButton } from '@/features/media-player/components/AddVideoButton';
 import { MenuPopover } from '@/features/media-player/components/MenuPopover';
 import { headerHeight } from '@/features/media-player/helpers/headerHeight';
+import { useDockedPlayerPlacement } from '@/features/media-player/hooks/useDockedPlayerPlacement';
 import type { IPlayQueueStore } from '@/features/media-player/interfaces/IPlayQueueStore';
 import {
 	EuiButton,
@@ -154,6 +155,8 @@ interface PlayQueueCommandBarProps {
 export const PlayQueueCommandBar = observer(
 	({ playQueue }: PlayQueueCommandBarProps): ReactElement => {
 		const { euiTheme } = useEuiTheme();
+		// The video beside the page leaves no room for the buttons.
+		const isCompact = useDockedPlayerPlacement() === 'beside';
 
 		return (
 			<EuiFlexGroup
@@ -162,12 +165,12 @@ export const PlayQueueCommandBar = observer(
 				responsive={false}
 				style={{
 					position: 'sticky',
-					top: headerHeight,
+					top: `calc(${headerHeight}px + var(--dockedPlayerHeight, 0px))`,
 					zIndex: 998,
 					background: euiTheme.colors.backgroundBasePlain,
 				}}
 			>
-				<EuiHideFor sizes={['xs']}>
+				<EuiHideFor sizes={isCompact ? 'all' : ['xs']}>
 					<EuiFlexItem grow={false}>
 						<EuiButton
 							disabled={!playQueue.canPlaySelectedItemsNext}
@@ -198,7 +201,7 @@ export const PlayQueueCommandBar = observer(
 						</EuiButton>
 					</EuiFlexItem>
 				</EuiHideFor>
-				<EuiShowFor sizes={['xs']}>
+				<EuiShowFor sizes={isCompact ? 'all' : ['xs']}>
 					<MorePopover playQueue={playQueue} />
 				</EuiShowFor>
 				<EuiFlexItem grow={true} />

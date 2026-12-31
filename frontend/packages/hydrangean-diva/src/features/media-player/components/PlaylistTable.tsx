@@ -1,5 +1,6 @@
 import { MenuPopover } from '@/features/media-player/components/MenuPopover';
 import { videoServiceIcons } from '@/features/media-player/helpers/videoServiceIcons';
+import { useDockedPlayerPlacement } from '@/features/media-player/hooks/useDockedPlayerPlacement';
 import type { IPlaylistItemStore } from '@/features/media-player/interfaces/IPlaylistItemStore';
 import type { IPlaylistStore } from '@/features/media-player/interfaces/IPlaylistStore';
 import {
@@ -94,11 +95,17 @@ interface PlaylistTableRowContextMenuProps {
 	closePopover: () => void;
 }
 
-const PlaylistTableRowContextMenu = memo(
+const PlaylistTableRowContextMenu = observer(
 	({
 		item,
 		closePopover,
 	}: PlaylistTableRowContextMenuProps): ReactElement => {
+		// Has what the row has no room for.
+		const isCompact = useDockedPlayerPlacement() === 'beside';
+		const compactItemClassName = isCompact
+			? undefined
+			: 'eui-showFor--xs--flex';
+
 		const createItem = useCallback(
 			({
 				name,
@@ -135,7 +142,7 @@ const PlaylistTableRowContextMenu = memo(
 							name: 'Play' /* LOC */,
 							icon: <EuiIcon type={PlayRegular} />,
 							onClick: item.play,
-							className: 'eui-showFor--xs--flex',
+							className: compactItemClassName,
 						}),
 						createItem({
 							name: 'Play first' /* LOC */,
@@ -174,7 +181,7 @@ const PlaylistTableRowContextMenu = memo(
 							name: 'Remove' /* LOC */,
 							icon: <EuiIcon type={DismissRegular} />,
 							onClick: item.remove,
-							className: 'eui-showFor--xs--flex',
+							className: compactItemClassName,
 						}),
 						createItem({
 							name: 'Remove to the top' /* LOC */,
@@ -191,7 +198,7 @@ const PlaylistTableRowContextMenu = memo(
 					],
 				},
 			],
-			[createItem, item],
+			[createItem, item, compactItemClassName],
 		);
 
 		return <EuiContextMenu initialPanelId={0} panels={panels} />;
@@ -242,9 +249,12 @@ interface PlaylistTableRowActionsCellProps {
 
 const PlaylistTableRowActionsCell = observer(
 	({ item }: PlaylistTableRowActionsCellProps): ReactElement => {
+		// The video beside the page leaves no room for the buttons.
+		const isCompact = useDockedPlayerPlacement() === 'beside';
+
 		return (
 			<EuiTableRowCell textOnly={false} hasActions align="right">
-				<EuiHideFor sizes={['xs']}>
+				<EuiHideFor sizes={isCompact ? 'all' : ['xs']}>
 					<EuiButton
 						iconType={PlayRegular}
 						size="s"

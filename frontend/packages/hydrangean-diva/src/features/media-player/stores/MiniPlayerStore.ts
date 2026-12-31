@@ -17,6 +17,8 @@ export class MiniPlayerStore implements IMiniPlayerStore {
 			interacted: computed,
 			controller: computed,
 			currentItem: computed,
+			hideVideo: actionBound,
+			showVideo: actionBound,
 			onLoaded: actionBound,
 			onPlay: actionBound,
 			onPause: actionBound,
@@ -38,10 +40,26 @@ export class MiniPlayerStore implements IMiniPlayerStore {
 		return this.playQueue.currentItem;
 	}
 
+	async hideVideo(): Promise<void> {
+		if (this.player.playing) {
+			await this.controller.pause();
+		}
+
+		this.player.setIsVideoHidden(true);
+	}
+
+	async showVideo(): Promise<void> {
+		this.player.setIsVideoHidden(false);
+
+		await this.controller.play();
+	}
+
 	async onLoaded(): Promise<void> {
 		if (!this.interacted) {
 			return;
 		}
+
+		this.player.setIsVideoHidden(false);
 
 		await this.controller.play();
 	}
