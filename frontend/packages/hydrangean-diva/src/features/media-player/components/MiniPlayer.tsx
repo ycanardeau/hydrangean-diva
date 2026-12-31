@@ -12,7 +12,16 @@ import {
 	useDockedPlayerPlacement,
 } from '@/features/media-player/hooks/useDockedPlayerPlacement';
 import { NostalgicDiva, type PlayerOptions } from '@aigamo/nostalgic-diva';
-import { EuiButtonIcon, type IconType, useEuiTheme } from '@elastic/eui';
+import {
+	EuiButtonEmpty,
+	EuiButtonIcon,
+	EuiFlexGroup,
+	EuiFlexItem,
+	EuiPanel,
+	EuiText,
+	type IconType,
+	useEuiTheme,
+} from '@elastic/eui';
 import {
 	ChevronDownRegular,
 	ChevronLeftRegular,
@@ -53,7 +62,6 @@ const getPlacementCss = (
 			return {
 				bottom: bottomBarHeight,
 				width: miniPlayerSize.width,
-				height: miniPlayerSize.height,
 			};
 	}
 };
@@ -64,6 +72,46 @@ const toggleIcons: Record<DockedPlayerPlacement, IconType> = {
 	beside: ChevronRightRegular,
 	hiddenAbove: ChevronDownRegular,
 	hiddenBeside: ChevronLeftRegular,
+};
+
+interface PlaybackFailedPanelProps {
+	url: string;
+	onRetry: () => void;
+}
+
+const PlaybackFailedPanel = ({
+	url,
+	onRetry,
+}: PlaybackFailedPanelProps): ReactElement => {
+	return (
+		<EuiPanel
+			role="alert"
+			paddingSize="s"
+			borderRadius="none"
+			hasShadow={false}
+			grow={false}
+		>
+			<EuiFlexGroup alignItems="center" gutterSize="s" responsive={false}>
+				<EuiFlexItem>
+					<EuiText size="s">
+						This video couldn't be played.{/* LOC */}
+					</EuiText>
+				</EuiFlexItem>
+
+				<EuiFlexItem grow={false}>
+					<EuiButtonEmpty size="s" onClick={onRetry}>
+						Retry{/* LOC */}
+					</EuiButtonEmpty>
+				</EuiFlexItem>
+
+				<EuiFlexItem grow={false}>
+					<EuiButtonEmpty size="s" href={url} target="_blank">
+						Open on YouTube{/* LOC */}
+					</EuiButtonEmpty>
+				</EuiFlexItem>
+			</EuiFlexGroup>
+		</EuiPanel>
+	);
 };
 
 export const MiniPlayer = observer((): ReactElement => {
@@ -81,6 +129,7 @@ export const MiniPlayer = observer((): ReactElement => {
 			onPause: miniPlayer.onPause,
 			onEnded: miniPlayer.onEnded,
 			onTimeUpdate: miniPlayer.onTimeUpdate,
+			onPlaybackFailed: miniPlayer.onPlaybackFailed,
 		}),
 		[miniPlayer],
 	);
@@ -99,8 +148,11 @@ export const MiniPlayer = observer((): ReactElement => {
 		>
 			<div
 				css={{
-					flexGrow: 1,
-					backgroundColor: 'black',
+					flex: placement === undefined ? undefined : '1 1 0',
+					minHeight: 0,
+					minWidth: 0,
+					display: 'flex',
+					flexDirection: 'column',
 					// Stays in the page, so that it doesn't load again.
 					...(isHidden && {
 						position: 'absolute',
@@ -111,13 +163,30 @@ export const MiniPlayer = observer((): ReactElement => {
 					}),
 				}}
 			>
-				{miniPlayer.currentItem && (
-					<NostalgicDiva
-						src={miniPlayer.currentItem.url}
-						options={options}
-						onControllerChange={miniPlayer.onControllerChange}
+				{/* Above the player, since the player may be asking to sign in. */}
+				{miniPlayer.currentItem && miniPlayer.playbackFailed && (
+					<PlaybackFailedPanel
+						url={miniPlayer.currentItem.url}
+						onRetry={miniPlayer.retry}
 					/>
 				)}
+
+				<div
+					css={{
+						...(placement === undefined
+							? { height: miniPlayerSize.height }
+							: { flex: '1 1 0', minHeight: 0 }),
+						backgroundColor: 'black',
+					}}
+				>
+					{miniPlayer.currentItem && (
+						<NostalgicDiva
+							src={miniPlayer.currentItem.url}
+							options={options}
+							onControllerChange={miniPlayer.onControllerChange}
+						/>
+					)}
+				</div>
 			</div>
 
 			{placement !== undefined && (

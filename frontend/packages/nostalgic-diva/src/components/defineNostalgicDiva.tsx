@@ -41,6 +41,8 @@ export class NostalgicDivaElement
 		onEnded: () => this.dispatchEvent(new CustomEvent('ended')),
 		onTimeUpdate: (e) =>
 			this.dispatchEvent(new CustomEvent('timeupdate', { detail: e })),
+		onPlaybackFailed: () =>
+			this.dispatchEvent(new CustomEvent('playbackfailed')),
 	};
 
 	#handleControllerChange = (value: IPlayerController): void => {

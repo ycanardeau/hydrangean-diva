@@ -49,6 +49,7 @@ beforeEach(() => {
 		onPause: vi.fn(),
 		onEnded: vi.fn(),
 		onTimeUpdate: vi.fn(),
+		onPlaybackFailed: vi.fn(),
 	};
 	controller = new VimeoPlayerController(
 		createTestLogger(),

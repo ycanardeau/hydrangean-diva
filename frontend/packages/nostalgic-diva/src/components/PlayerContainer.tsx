@@ -18,12 +18,17 @@ import {
 	useState,
 } from 'react';
 
+export type YouTubeHost =
+	'https://www.youtube-nocookie.com' | 'https://www.youtube.com';
+
 export interface PlayerProps {
 	logger: ILogger;
 	type: PlayerType;
 	onControllerChange: ((value: IPlayerController) => void) | undefined;
 	videoId: string;
 	options: PlayerOptions | undefined;
+	// Used only by `YouTubePlayer`.
+	youTubeHost?: YouTubeHost;
 }
 
 interface PlayerContainerProps<
@@ -82,9 +87,29 @@ export const PlayerContainer = <
 	);
 
 	useEffect(() => {
-		void (loadScript?.() ?? Promise.resolve())
-			.then(() => playerFactory(elementRef.current, videoIdRef.current))
-			.then((player) => setPlayer(player));
+		let cancelled = false;
+
+		void (async (): Promise<void> => {
+			await loadScript?.();
+
+			// Creating another player on the same element would break both.
+			if (cancelled) {
+				return;
+			}
+
+			const player = await playerFactory(
+				elementRef.current,
+				videoIdRef.current,
+			);
+
+			if (!cancelled) {
+				setPlayer(player);
+			}
+		})();
+
+		return (): void => {
+			cancelled = true;
+		};
 	}, [loadScript, playerFactory]);
 
 	// Make sure that `options` do not change between re-rendering.

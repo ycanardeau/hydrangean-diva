@@ -17,6 +17,7 @@ beforeEach(async () => {
 		onPause: vi.fn(),
 		onEnded: vi.fn(),
 		onTimeUpdate: vi.fn(),
+		onPlaybackFailed: vi.fn(),
 	};
 	controller = new AudioPlayerController(createTestLogger(), audio, options);
 	await controller.attach();

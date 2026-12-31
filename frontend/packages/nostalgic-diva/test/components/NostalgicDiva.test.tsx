@@ -145,6 +145,7 @@ describe('NostalgicDiva', () => {
 			onPause: vi.fn(),
 			onEnded: vi.fn(),
 			onTimeUpdate: vi.fn(),
+			onPlaybackFailed: vi.fn(),
 		};
 		const { container } = await render(
 			<NostalgicDivaProvider logger={logger}>

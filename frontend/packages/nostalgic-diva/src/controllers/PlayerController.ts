@@ -29,6 +29,9 @@ export interface PlayerOptions {
 	onPause?(): void;
 	onEnded?(): void;
 	onTimeUpdate?(event: TimeEvent): void;
+	// Playback did not start, and replacing the player did not help either.
+	// Only YouTube reports this for now.
+	onPlaybackFailed?(): void;
 }
 
 export interface IPlayerCommands {

@@ -85,3 +85,52 @@ describe('a hidden video', () => {
 		expect(player.isVideoHidden).toBe(false);
 	});
 });
+
+describe('playbackFailed', () => {
+	beforeEach(async () => {
+		await playQueue.addItems(
+			['video000001', 'video000002'].map((videoId) =>
+				playQueue.createItemFromDto({
+					url: `https://www.youtube.com/watch?v=${videoId}`,
+					type: 'YouTube',
+					videoId: videoId,
+					title: videoId,
+				}),
+			),
+		);
+		playQueue.setCurrentItem(playQueue.items[0]);
+	});
+
+	it('should be set, and stop playing, when playback fails', () => {
+		miniPlayer.onPlay();
+		expect(miniPlayer.playbackFailed).toBe(false);
+
+		miniPlayer.onPlaybackFailed();
+
+		expect(miniPlayer.playbackFailed).toBe(true);
+		expect(player.playing).toBe(false);
+	});
+
+	it('should be cleared when playback starts', () => {
+		miniPlayer.onPlaybackFailed();
+		miniPlayer.onPlay();
+
+		expect(miniPlayer.playbackFailed).toBe(false);
+	});
+
+	it('should be cleared when moving to another item', async () => {
+		miniPlayer.onPlaybackFailed();
+		await playQueue.next();
+
+		expect(miniPlayer.playbackFailed).toBe(false);
+	});
+
+	it('should be cleared, and play, on retry', async () => {
+		miniPlayer.onPlaybackFailed();
+
+		await miniPlayer.retry();
+
+		expect(miniPlayer.playbackFailed).toBe(false);
+		expect(play).toHaveBeenCalledTimes(1);
+	});
+});
