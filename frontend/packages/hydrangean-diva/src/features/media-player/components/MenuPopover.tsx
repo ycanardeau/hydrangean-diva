@@ -1,3 +1,4 @@
+import { bottomBarHeight } from '@/features/media-player/helpers/bottomBarHeight';
 import { useIsPhone } from '@/features/media-player/hooks/useIsPhone';
 import {
 	EuiFocusTrap,
@@ -8,19 +9,25 @@ import {
 } from '@elastic/eui';
 import type { ReactElement, ReactNode } from 'react';
 
-interface BottomSheetProps {
+type SheetSide = 'top' | 'bottom';
+
+const headersOffset = 'var(--euiFixedHeadersOffset, 0px)';
+
+interface SheetProps {
+	side: SheetSide;
 	title: string;
 	hasPadding: boolean;
 	onClose: () => void;
 	children?: ReactNode;
 }
 
-const BottomSheet = ({
+const Sheet = ({
+	side,
 	title,
 	hasPadding,
 	onClose,
 	children,
-}: BottomSheetProps): ReactElement => {
+}: SheetProps): ReactElement => {
 	const { euiTheme } = useEuiTheme();
 
 	return (
@@ -31,7 +38,12 @@ const BottomSheet = ({
 					position: 'fixed',
 					inset: 0,
 					zIndex: 6000,
-					backgroundColor: 'rgb(0 0 0 / 50%)',
+					// Leaves the bar that the sheet comes from as it is. A tap on it
+					// closes the sheet, as does one anywhere else outside.
+					background:
+						side === 'top'
+							? `linear-gradient(transparent ${headersOffset}, rgb(0 0 0 / 50%) ${headersOffset})`
+							: `linear-gradient(to top, transparent ${bottomBarHeight}px, rgb(0 0 0 / 50%) ${bottomBarHeight}px)`,
 				}}
 			/>
 			<div
@@ -47,17 +59,25 @@ const BottomSheet = ({
 				css={{
 					position: 'fixed',
 					zIndex: 6001,
-					insetBlockEnd: 0,
 					insetInline: 0,
-					marginInline: 'auto',
-					maxInlineSize: 480,
-					maxBlockSize: '80vh',
 					overflowY: 'auto',
 					overscrollBehavior: 'contain',
 					padding: hasPadding ? euiTheme.size.l : euiTheme.size.s,
-					paddingBlockEnd: `calc(${euiTheme.size.l} + env(safe-area-inset-bottom, 0px))`,
-					borderStartStartRadius: 16,
-					borderStartEndRadius: 16,
+					...(side === 'top'
+						? {
+								insetBlockStart: headersOffset,
+								maxBlockSize: `calc(100dvh - ${headersOffset})`,
+								borderEndStartRadius: 16,
+								borderEndEndRadius: 16,
+							}
+						: {
+								insetBlockEnd: bottomBarHeight,
+								marginInline: 'auto',
+								maxInlineSize: 480,
+								maxBlockSize: `calc(100dvh - ${headersOffset} - ${bottomBarHeight}px)`,
+								borderStartStartRadius: 16,
+								borderStartEndRadius: 16,
+							}),
 					backgroundColor: euiTheme.colors.backgroundBasePlain,
 					'& .euiContextMenu, & .euiContextMenuPanel': {
 						inlineSize: '100% !important',
@@ -67,6 +87,7 @@ const BottomSheet = ({
 						minBlockSize: 52,
 						fontSize: euiTheme.size.base,
 					},
+					'& .euiListGroupItem__button': { minBlockSize: 44 },
 				}}
 			>
 				<EuiFocusTrap>{children}</EuiFocusTrap>
@@ -77,19 +98,22 @@ const BottomSheet = ({
 
 interface MenuPopoverProps extends Pick<
 	EuiPopoverProps,
-	'anchorPosition' | 'panelPaddingSize'
+	'anchorPosition' | 'buffer' | 'panelPaddingSize'
 > {
 	button: NonNullable<ReactNode>;
 	title: string;
+	/** Where the sheet comes from on phones, which is best the side the button is on. */
+	sheetSide?: SheetSide;
 	isOpen: boolean;
 	closePopover: () => void;
 	children?: ReactNode;
 }
 
-/** A popover, or a sheet at the bottom on phones, where a popover can end up wider than the screen. */
+/** A popover, or a sheet on phones, where a popover can end up wider than the screen. */
 export const MenuPopover = ({
 	button,
 	title,
+	sheetSide = 'bottom',
 	isOpen,
 	closePopover,
 	panelPaddingSize,
@@ -103,13 +127,14 @@ export const MenuPopover = ({
 			<>
 				{button}
 				{isOpen && (
-					<BottomSheet
+					<Sheet
+						side={sheetSide}
 						title={title}
 						hasPadding={panelPaddingSize !== 'none'}
 						onClose={closePopover}
 					>
 						{children}
-					</BottomSheet>
+					</Sheet>
 				)}
 			</>
 		);

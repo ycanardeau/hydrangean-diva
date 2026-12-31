@@ -1,5 +1,6 @@
 export * from '@/features/media-player/components/BottomBar';
 export * from '@/features/media-player/components/MediaPlayerLayout';
+export * from '@/features/media-player/components/MenuPopover';
 export * from '@/features/media-player/components/MiniPlayer';
 export * from '@/features/media-player/components/PlayQueueSection';
 export * from '@/features/media-player/components/SettingsModal';
@@ -9,6 +10,7 @@ export * from '@/features/media-player/contexts/SettingsContext';
 export * from '@/features/media-player/helpers/bottomBarHeight';
 export * from '@/features/media-player/helpers/findVideoService';
 export * from '@/features/media-player/helpers/videoServiceIcons';
+export * from '@/features/media-player/hooks/useIsPhone';
 export * from '@/features/media-player/interfaces/IBottomBarStore';
 export * from '@/features/media-player/interfaces/IMiniPlayerStore';
 export * from '@/features/media-player/interfaces/IPlayQueueItemStore';
