@@ -512,7 +512,9 @@ describe('a video loaded long ago', () => {
 		const player = await start();
 		await play();
 		await player.state('PLAYING');
-		await advance(staleTimeout);
+		// Jumps ahead, as reporting the time all along would take seconds.
+		vi.setSystemTime(Date.now() + staleTimeout);
+		await advance(1000);
 
 		await play();
 
