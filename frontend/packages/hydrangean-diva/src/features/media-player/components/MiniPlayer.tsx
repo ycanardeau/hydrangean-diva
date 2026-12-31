@@ -1,4 +1,5 @@
 import { useMiniPlayer } from '@/features/media-player/contexts/MiniPlayerContext';
+import { useSettings } from '@/features/media-player/contexts/SettingsContext';
 import { bottomBarHeight } from '@/features/media-player/helpers/bottomBarHeight';
 import {
 	dockedPlayerBesideHeight,
@@ -116,6 +117,7 @@ const PlaybackFailedPanel = ({
 
 export const MiniPlayer = observer((): ReactElement => {
 	const miniPlayer = useMiniPlayer();
+	const settings = useSettings();
 	const placement = useDockedPlayerPlacement();
 	const isHidden =
 		placement === 'hiddenAbove' || placement === 'hiddenBeside';
@@ -184,6 +186,11 @@ export const MiniPlayer = observer((): ReactElement => {
 							src={miniPlayer.currentItem.url}
 							options={options}
 							onControllerChange={miniPlayer.onControllerChange}
+							youTubeHost={
+								settings.youTubeCookiesEnabled
+									? 'https://www.youtube.com'
+									: 'https://www.youtube-nocookie.com'
+							}
 						/>
 					)}
 				</div>
